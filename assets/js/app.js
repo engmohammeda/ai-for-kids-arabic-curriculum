@@ -8,6 +8,25 @@ const store = {
 };
 let progress = store.get("aikids-progress", {});
 let notes = store.get("aikids-notes", {});
+// Platform account state. Guests keep localStorage progress; signed-in users
+// read/write progress in the database so they can continue on any device.
+let currentUser = null;
+let needsSetup = false;
+let dbConfigured = true;
+let authChecked = false;
+async function api(path, options = {}) {
+  const res = await fetch(path, {
+    headers: { "Content-Type": "application/json" },
+    credentials: "same-origin",
+    ...options
+  });
+  let data = {};
+  try { data = await res.json(); } catch { /* non-JSON response */ }
+  if (!res.ok) throw new Error(data.error || "حدث خطأ غير متوقع. حاول مرة أخرى.");
+  return data;
+}
+const nextLesson = () => lessons.find(l => !progress[l.id]) || null;
+const fmtDate = iso => iso ? new Date(iso).toLocaleString("ar", { dateStyle: "medium", timeStyle: "short" }) : "—";
 const trackById = id => tracks.find(t => t.id === id);
 const lessonById = id => lessons.find(l => l.id === id);
 const doneCount = () => lessons.filter(l => progress[l.id]).length;
@@ -63,12 +82,32 @@ function lessonCard(l){
   <p class="muted">${esc(l.objective)}</p><div class="spacer"></div>
   <a class="btn secondary" href="#/lesson/${l.id}">افتح الدرس وسكربت الإلقاء</a></article>`;
 }
+function continueCard(){
+  if (!authChecked) return "";
+  if (!dbConfigured) return `<div class="alert">ℹ️ المنصة تعمل الآن بوضع التصفح: تقدمك يُحفظ في هذا المتصفح فقط. لربط قاعدة البيانات والحسابات، اربط Neon من Vercel حتى يعمل متغير DATABASE_URL.</div><p></p>`;
+  if (needsSetup && !currentUser) return `<section class="continue-card"><h2>👋 أول مرة هنا؟ أنشئ حساب المعلّم</h2>
+    <p>أنشئ حسابك كمعلّم باسم مستخدم وكلمة مرور تختارهما بنفسك، ثم أنشئ حسابًا لكل طالب وتابعه من حيث توقف كل يوم.</p>
+    <a class="btn" href="#/setup">إنشاء حساب المعلّم</a></section>`;
+  if (!currentUser) return `<section class="continue-card"><h2>🔐 سجّل الدخول لتكمل من حيث توقفت</h2>
+    <p>أنت تتصفح كزائر: تقدمك الحالي محفوظ في هذا المتصفح فقط. سجّل الدخول بحسابك ليُحفظ تقدمك وملاحظاتك في قاعدة البيانات وتكمل على أي جهاز.</p>
+    <a class="btn" href="#/login">تسجيل الدخول</a></section>`;
+  if (currentUser.role === "teacher") return `<section class="continue-card"><h2>👨‍🏫 مرحبًا ${esc(currentUser.displayName)}</h2>
+    <p>تابع طلابك، وأنشئ حسابًا لكل طالب، واعرف الدرس التالي لكل واحد منهم.</p>
+    <a class="btn" href="#/dashboard">لوحة المعلّم وطلابي</a></section>`;
+  const next = nextLesson();
+  return `<section class="continue-card"><h2>🚀 مرحبًا ${esc(currentUser.displayName)}، تابع من حيث توقفت</h2>
+    ${next ? `<p>أنجزت ${doneCount()} من ${lessons.length} درسًا. درسك التالي: <strong>${next.trackNumber}.${next.order} ${esc(next.title)}</strong></p>
+    <a class="btn" href="#/lesson/${next.id}">▶️ ابدأ الدرس التالي</a>`
+    : `<p>🎉 أكملت الدروس الخمسين كلها! راجع مشروعك الختامي واعرضه بفخر.</p><a class="btn" href="#/project">المشروع الختامي</a>`}
+    </section>`;
+}
 function home(){
   return `<section class="hero"><h1>علّم طفلك الذكاء الاصطناعي…<br>ليقود الأدوات، لا لتقوده</h1>
   <p>منهج عربي احترافي للأولاد من 6 إلى 13 سنة، بتركيز على عمر 11 سنة: أربعة مسارات وخمسون درسًا، لكل درس سكربت إلقاء للمعلّم ونشاط عملي وأمر جاهز وسؤال تحقق ومهمة صغيرة.</p>
   <div class="cta"><a class="btn light" href="#/lessons">تصفح الدروس الخمسين</a><a class="btn ghost" href="#/plan">خطة 15 أسبوعًا لعمر 11</a></div></section>
   <section class="stats"><div class="stat"><b>4</b><span>مسارات تعليمية</span></div><div class="stat"><b>50</b><span>درسًا بسكربت إلقاء</span></div>
   <div class="stat"><b>6–13</b><span>الفئة العمرية المستهدفة</span></div><div class="stat"><b>10</b><span>أدوات مشروحة بإشراف آمن</span></div></section>
+  ${continueCard()}
   ${progressHtml()}
   <h2 class="section">المسارات الأربعة</h2><section class="grid">
   ${tracks.map(t => `<article class="card track-card" style="--c:${t.color}"><div class="icon">${t.icon}</div>
@@ -90,7 +129,7 @@ function lessonsView(params){
     (track === "all" || l.track === track) &&
     (age === "all" || l.ages.includes(age)) &&
     (!q || (l.title + l.objective).includes(q)));
-  return `<h1>الدروس الخمسون</h1><p class="muted">ابحث وصفِّ حسب المسار أو الفئة العمرية. التقدم والملاحظات تُحفظ في متصفحك.</p>${progressHtml()}
+  return `<h1>الدروس الخمسون</h1><p class="muted">ابحث وصفِّ حسب المسار أو الفئة العمرية. ${currentUser ? "تقدمك وملاحظاتك تُحفظ في حسابك وتكمل من أي جهاز." : "أنت زائر: التقدم يُحفظ في هذا المتصفح فقط، وسجّل الدخول للحفظ السحابي."}</p>${continueCard()}${progressHtml()}
   <form class="filters" id="filterForm">
     <input name="q" type="search" placeholder="ابحث عن درس… مثل: هلوسات" value="${esc(q)}" aria-label="بحث">
     <select name="track" aria-label="المسار"><option value="all">كل المسارات</option>
@@ -123,7 +162,7 @@ function lessonView(id){
   <h2>❓ سؤال تحقق من الفهم</h2><p>${esc(l.checkQuestion)}</p>
   <h2>🏠 مهمة صغيرة</h2><p>${esc(l.mission)}</p>
   <p><button class="btn ${progress[l.id] ? "done" : ""}" id="doneBtn" type="button">${progress[l.id] ? "✅ منجز — اضغط لإلغاء الإنجاز" : "علّم الدرس منجزًا"}</button></p>
-  <h2>📝 ملاحظات المعلّم</h2><textarea id="note" placeholder="ما الذي نجح؟ أين تعثر الطفل؟ ما خطوتك التالية؟">${esc(notes[l.id] || "")}</textarea>
+  <h2>📝 ${currentUser?.role === "student" ? "ملاحظاتي على الدرس" : "ملاحظات المعلّم"}</h2><textarea id="note" placeholder="${currentUser?.role === "student" ? "ماذا تعلمت؟ ما الذي كان صعبًا؟ ما سؤالك للمعلّم؟" : "ما الذي نجح؟ أين تعثر الطفل؟ ما خطوتك التالية؟"}">${esc(notes[l.id] || "")}</textarea>
   <p><button class="btn secondary" id="saveNote" type="button">حفظ الملاحظة</button> <span id="savedMsg" class="muted"></span></p>
   <hr><p>${prev ? `<a href="#/lesson/${prev.id}">→ الدرس السابق: ${esc(prev.title)}</a>` : ""}</p>
   <p>${next ? `<a href="#/lesson/${next.id}">الدرس التالي: ${esc(next.title)} ←</a>` : ""}</p></article>`;
@@ -171,6 +210,181 @@ function resourcesView(){
   <section class="grid">${RESOURCES.map(r => `<article class="card"><h3>${esc(r[0])}</h3><p>${esc(r[1])}</p>
   <a class="btn secondary" href="${esc(r[2])}" target="_blank" rel="noopener noreferrer">زيارة الموقع الرسمي ↗</a></article>`).join("")}</section>`;
 }
+function loginView(){
+  if (currentUser) return `<section class="auth-card"><h1>أنت مسجل الدخول</h1>
+    <p>مرحبًا ${esc(currentUser.displayName)} (${currentUser.role === "teacher" ? "معلّم" : "طالب"}).</p>
+    <p>${currentUser.role === "teacher" ? `<a class="btn" href="#/dashboard">لوحة المعلّم</a>` : `<a class="btn" href="#/home">تابع من حيث توقفت</a>`}</p></section>`;
+  return `<section class="auth-card"><h1>🔐 تسجيل الدخول</h1>
+  <p class="muted">ادخل باسم المستخدم وكلمة المرور التي سجّلها لك المعلّم، لتكمل كل يوم من حيث توقفت وعلى أي جهاز.</p>
+  <form id="loginForm" class="auth-form">
+    <label>اسم المستخدم<input name="username" autocomplete="username" required dir="ltr"></label>
+    <label>كلمة المرور<input name="password" type="password" autocomplete="current-password" required></label>
+    <p class="form-error" id="formError" role="alert"></p>
+    <button class="btn" type="submit">دخول</button>
+  </form>
+  ${needsSetup ? `<p>لا يوجد حساب معلّم بعد؟ <a href="#/setup">أنشئ حساب المعلّم أولًا</a></p>` : ""}
+  <p class="muted">نسيت كلمة المرور؟ اطلب من المعلّم إعادة تعيينها من لوحته.</p></section>`;
+}
+function setupView(){
+  if (!dbConfigured) return `<section class="auth-card"><h1>قاعدة البيانات غير مربوطة</h1>
+    <p>اربط Neon Postgres من Vercel حتى يعمل متغير DATABASE_URL، ثم أعد النشر وعد إلى هنا لإنشاء حساب المعلّم.</p></section>`;
+  if (!needsSetup) return `<section class="auth-card"><h1>الإعداد الأولي مغلق</h1>
+    <p>حساب المعلّم موجود بالفعل. <a href="#/login">سجّل الدخول</a> بحسابك.</p></section>`;
+  return `<section class="auth-card"><h1>👨‍🏫 إنشاء حساب المعلّم</h1>
+  <p class="muted">هذه خطوة لمرة واحدة. اختر اسم مستخدم وكلمة مرور قوية واحفظهما عندك؛ بعد إنشاء الحساب تُغلق هذه الصفحة، ومن لوحتك تنشئ حسابًا لكل طالب بكلمة مرور تسجلها له.</p>
+  <form id="setupForm" class="auth-form">
+    <label>اسم المعلّم<input name="displayName" autocomplete="name" required placeholder="مثال: الأستاذ محمد"></label>
+    <label>اسم المستخدم<input name="username" autocomplete="username" required dir="ltr" placeholder="teacher"></label>
+    <label>كلمة المرور (8 أحرف على الأقل)<input name="password" type="password" autocomplete="new-password" required minlength="8"></label>
+    <p class="form-error" id="formError" role="alert"></p>
+    <button class="btn" type="submit">إنشاء حساب المعلّم والدخول</button>
+  </form></section>`;
+}
+function dashboardView(){
+  if (!currentUser) return loginView();
+  if (currentUser.role !== "teacher") return `<h1>لوحة المعلّم</h1><p>هذه الصفحة للمعلّم فقط.</p>${continueCard()}`;
+  return `<h1>👨‍🏫 لوحة المعلّم</h1><p class="muted">أنشئ حسابًا لكل طالب بكلمة مرور تسجلها عنده، وتابع تقدمه ودرسه التالي لتكملوا كل يوم من حيث توقفتم.</p>
+  <section class="card"><h2>➕ إنشاء حساب طالب</h2>
+  <form id="createStudentForm" class="auth-form grid-form">
+    <label>اسم الطالب<input name="displayName" required placeholder="الاسم الأول يكفي"></label>
+    <label>اسم المستخدم<input name="username" required dir="ltr" placeholder="student1"></label>
+    <label>كلمة المرور التي ستسلمها له<input name="password" required minlength="8" placeholder="8 أحرف على الأقل"></label>
+    <label>العمر<input name="age" type="number" min="4" max="18" required placeholder="11"></label>
+    <p class="form-error" id="formError" role="alert"></p>
+    <button class="btn" type="submit">إنشاء حساب الطالب</button>
+  </form>
+  <p class="muted">لا تجمع بيانات شخصية زائدة عن الاسم والعمر. سجّل كلمة المرور عندك في مكان آمن وسلمها للطالب وولي أمره.</p></section>
+  <h2 class="section">طلابي</h2><div id="studentsBody"><p class="muted">جارٍ تحميل الطلاب…</p></div>`;
+}
+async function loadStudents(){
+  const body = $("#studentsBody");
+  if (!body) return;
+  try {
+    const { students } = await api("/api/students");
+    if (!$("#studentsBody")) return;
+    if (!students.length) { body.innerHTML = `<p>لا طلاب بعد. أنشئ أول حساب طالب من النموذج أعلاه.</p>`; return; }
+    body.innerHTML = `<section class="grid">${students.map(s => {
+      const next = s.nextLessonId ? lessonById(s.nextLessonId) : null;
+      return `<article class="card"><h3>🧑 ${esc(s.displayName)} <span class="badge age">${s.age} سنة</span></h3>
+      <p class="muted" dir="ltr">@${esc(s.username)}</p>
+      <div class="progress-bar"><div class="progress-fill" style="width:${s.percent}%"></div></div>
+      <p><strong>${s.completedCount} من ${s.totalLessons} درسًا (${s.percent}%)</strong></p>
+      <p>${next ? `الدرس التالي: <strong>${next.trackNumber}.${next.order} ${esc(next.title)}</strong>` : "🎉 أكمل كل الدروس"}</p>
+      <p class="muted">آخر نشاط: ${fmtDate(s.lastActivityAt)} · آخر دخول: ${fmtDate(s.lastLoginAt)}</p>
+      <a class="btn secondary" href="#/student/${s.id}">عرض التقدم والملاحظات</a></article>`;
+    }).join("")}</section>`;
+  } catch (e) {
+    if ($("#studentsBody")) body.innerHTML = `<div class="alert">${esc(e.message)}</div>`;
+  }
+}
+function studentView(id){
+  if (!currentUser) return loginView();
+  if (currentUser.role !== "teacher") return `<h1>غير متاح</h1><p>هذه الصفحة للمعلّم فقط.</p>`;
+  return `<p><a href="#/dashboard">← لوحة المعلّم وكل الطلاب</a></p><div id="studentBody"><p class="muted">جارٍ تحميل تقدم الطالب…</p></div>`;
+}
+async function loadStudent(id){
+  const body = $("#studentBody");
+  if (!body) return;
+  try {
+    const { student: s, lessons: rows } = await api(`/api/students?id=${encodeURIComponent(id)}`);
+    if (!$("#studentBody")) return;
+    const next = s.nextLessonId ? lessonById(s.nextLessonId) : null;
+    const done = rows.filter(r => r.completed);
+    body.innerHTML = `<h1>🧑 ${esc(s.displayName)} <span class="badge age">${s.age} سنة</span></h1>
+    <p class="muted">اسم المستخدم: <span dir="ltr">@${esc(s.username)}</span> · آخر نشاط: ${fmtDate(s.lastActivityAt)} · آخر دخول: ${fmtDate(s.lastLoginAt)}</p>
+    <section class="progress-wrap"><strong>التقدم: ${s.completedCount} من ${s.totalLessons} درسًا (${s.percent}%)</strong>
+    <div class="progress-bar"><div class="progress-fill" style="width:${s.percent}%"></div></div>
+    <p>${next ? `▶️ <strong>نكمل من حيث توقفنا:</strong> ${next.trackNumber}.${next.order} ${esc(next.title)} — <a href="#/lesson/${next.id}">افتح الدرس</a>` : "🎉 أكمل كل الدروس الخمسين"}</p></section>
+    <section class="card"><h2>📝 ملاحظات المعلّم عن الطالب</h2>
+      <textarea id="teacherNote" placeholder="نقاط القوة، ما يحتاج دعمًا، خطة الجلسة القادمة…">${esc(s.teacherNote)}</textarea>
+      <p><button class="btn secondary" id="saveTeacherNote" type="button">حفظ ملاحظة المعلّم</button> <span id="teacherNoteMsg" class="muted"></span></p></section>
+    <h2 class="section">الدروس المنجزة وملاحظات الطالب</h2>
+    ${done.length ? `<section class="grid">${done.map(r => { const l = lessonById(r.lessonId); return l ?
+      `<article class="card"><h3>✅ ${l.trackNumber}.${l.order} ${esc(l.title)}</h3>
+       <p class="muted">أُنجز/حُدّث: ${fmtDate(r.updatedAt)}</p>
+       ${r.note ? `<p><strong>ملاحظة الطالب:</strong> ${esc(r.note)}</p>` : `<p class="muted">لا ملاحظة من الطالب على هذا الدرس.</p>`}
+       <a href="#/lesson/${l.id}">فتح الدرس</a></article>` : ""; }).join("")}</section>`
+      : `<p>لم ينجز أي درس بعد. ابدأ معه من الدرس الأول.</p>`}
+    <section class="card danger-zone"><h2>⚙️ إدارة الحساب</h2>
+      <form id="resetPwForm" class="auth-form">
+        <label>كلمة مرور جديدة للطالب<input name="password" required minlength="8" placeholder="8 أحرف على الأقل، وسجّلها عندك"></label>
+        <p class="form-error" id="resetError" role="alert"></p>
+        <button class="btn secondary" type="submit">إعادة تعيين كلمة المرور</button>
+      </form>
+      <hr>
+      <p><button class="btn danger" id="deleteStudent" type="button">🗑️ حذف حساب الطالب وتقدمه نهائيًا</button></p>
+    </section>`;
+    $("#saveTeacherNote").addEventListener("click", async () => {
+      try {
+        await api(`/api/students?id=${id}`, { method: "PATCH", body: JSON.stringify({ action: "teacherNote", note: $("#teacherNote").value }) });
+        $("#teacherNoteMsg").textContent = "حُفظت ✓";
+      } catch (e) { $("#teacherNoteMsg").textContent = e.message; }
+    });
+    $("#resetPwForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const password = new FormData(e.target).get("password");
+      try {
+        await api(`/api/students?id=${id}`, { method: "PATCH", body: JSON.stringify({ action: "resetPassword", password }) });
+        e.target.reset();
+        $("#resetError").textContent = "✅ عُيّنت كلمة المرور الجديدة وسُجّل خروج الطالب من أجهزته. سلّمها له.";
+      } catch (err) { $("#resetError").textContent = err.message; }
+    });
+    $("#deleteStudent").addEventListener("click", async () => {
+      if (!confirm(`حذف حساب ${s.displayName} وتقدمه وملاحظاته نهائيًا؟ لا يمكن التراجع.`)) return;
+      try {
+        await api(`/api/students?id=${id}`, { method: "DELETE" });
+        location.hash = "#/dashboard";
+      } catch (e) { alert(e.message); }
+    });
+  } catch (e) {
+    if ($("#studentBody")) body.innerHTML = `<div class="alert">${esc(e.message)}</div>`;
+  }
+}
+function renderAuthNav(){
+  const el = $("#authNav");
+  if (!el) return;
+  if (!authChecked) { el.innerHTML = ""; return; }
+  if (!currentUser) {
+    el.innerHTML = needsSetup ? `<a class="btn small" href="#/setup">إنشاء حساب المعلّم</a>`
+      : `<a class="btn small" href="#/login">تسجيل الدخول</a>`;
+    return;
+  }
+  el.innerHTML = `${currentUser.role === "teacher"
+      ? `<a href="#/dashboard">لوحة المعلّم</a>` : `<a href="#/home">متابعتي</a>`}
+    <span class="user-chip">${esc(currentUser.displayName)}</span>
+    <button class="btn small secondary" id="logoutBtn" type="button">خروج</button>`;
+  $("#logoutBtn").addEventListener("click", async () => {
+    try { await api("/api/auth", { method: "POST", body: JSON.stringify({ action: "logout" }) }); } catch { /* ignore */ }
+    currentUser = null;
+    progress = store.get("aikids-progress", {});
+    notes = store.get("aikids-notes", {});
+    renderAuthNav();
+    location.hash = "#/home";
+    render();
+  });
+}
+async function loadCloudProgress(){
+  const data = await api("/api/progress");
+  progress = data.progress || {};
+  notes = data.notes || {};
+}
+async function initAuth(){
+  try {
+    const setup = await api("/api/setup");
+    dbConfigured = setup.dbConfigured !== false;
+    needsSetup = Boolean(setup.needsSetup);
+    if (dbConfigured) {
+      const me = await api("/api/auth");
+      currentUser = me.user || null;
+      if (currentUser) await loadCloudProgress();
+    }
+  } catch {
+    dbConfigured = false;
+  }
+  authChecked = true;
+  renderAuthNav();
+  render();
+}
 function render(){
   const hash = location.hash || "#/home";
   const [path, query] = hash.slice(2).split("?");
@@ -183,6 +397,10 @@ function render(){
   else if (parts[0] === "plan") html = planView();
   else if (parts[0] === "project") html = projectView();
   else if (parts[0] === "resources") html = resourcesView();
+  else if (parts[0] === "login") html = loginView();
+  else if (parts[0] === "setup") html = setupView();
+  else if (parts[0] === "dashboard") html = dashboardView();
+  else if (parts[0] === "student") html = studentView(parts[1]);
   else html = home();
   $("#app").innerHTML = html;
   window.scrollTo(0, 0);
@@ -193,19 +411,81 @@ function render(){
     location.hash = `#/lessons?q=${encodeURIComponent(fd.get("q"))}&track=${fd.get("track")}&age=${fd.get("age")}`;
   });
   const doneBtn = $("#doneBtn");
-  if (doneBtn) doneBtn.addEventListener("click", () => {
+  if (doneBtn) doneBtn.addEventListener("click", async () => {
     const id = parts[1];
-    progress[id] = !progress[id];
+    const next = !progress[id];
+    if (currentUser) {
+      doneBtn.disabled = true;
+      try {
+        await api("/api/progress", { method: "PUT", body: JSON.stringify({ lessonId: id, completed: next }) });
+      } catch (e) { alert(e.message); doneBtn.disabled = false; return; }
+    }
+    progress[id] = next;
     if (!progress[id]) delete progress[id];
-    store.set("aikids-progress", progress);
+    if (!currentUser) store.set("aikids-progress", progress);
     render();
   });
   const saveNote = $("#saveNote");
-  if (saveNote) saveNote.addEventListener("click", () => {
-    notes[parts[1]] = $("#note").value;
-    store.set("aikids-notes", notes);
-    $("#savedMsg").textContent = "حُفظت ✓";
+  if (saveNote) saveNote.addEventListener("click", async () => {
+    const value = $("#note").value;
+    if (currentUser) {
+      saveNote.disabled = true;
+      try {
+        await api("/api/progress", { method: "PUT", body: JSON.stringify({ lessonId: parts[1], note: value }) });
+        $("#savedMsg").textContent = "حُفظت في حسابك ✓";
+      } catch (e) { $("#savedMsg").textContent = e.message; }
+      saveNote.disabled = false;
+    } else {
+      $("#savedMsg").textContent = "حُفظت في هذا المتصفح ✓";
+    }
+    notes[parts[1]] = value;
+    if (!currentUser) store.set("aikids-notes", notes);
   });
+  const loginForm = $("#loginForm");
+  if (loginForm) loginForm.addEventListener("submit", async e => {
+    e.preventDefault();
+    const fd = new FormData(loginForm);
+    try {
+      const data = await api("/api/auth", { method: "POST",
+        body: JSON.stringify({ username: fd.get("username"), password: fd.get("password") }) });
+      currentUser = data.user;
+      needsSetup = false;
+      await loadCloudProgress();
+      renderAuthNav();
+      location.hash = currentUser.role === "teacher" ? "#/dashboard" : "#/home";
+      render();
+    } catch (err) { $("#formError").textContent = err.message; }
+  });
+  const setupForm = $("#setupForm");
+  if (setupForm) setupForm.addEventListener("submit", async e => {
+    e.preventDefault();
+    const fd = new FormData(setupForm);
+    try {
+      const data = await api("/api/setup", { method: "POST", body: JSON.stringify({
+        displayName: fd.get("displayName"), username: fd.get("username"), password: fd.get("password") }) });
+      currentUser = data.user;
+      needsSetup = false;
+      await loadCloudProgress();
+      renderAuthNav();
+      location.hash = "#/dashboard";
+      render();
+    } catch (err) { $("#formError").textContent = err.message; }
+  });
+  const createStudentForm = $("#createStudentForm");
+  if (createStudentForm) createStudentForm.addEventListener("submit", async e => {
+    e.preventDefault();
+    const fd = new FormData(createStudentForm);
+    try {
+      await api("/api/students", { method: "POST", body: JSON.stringify({
+        displayName: fd.get("displayName"), username: fd.get("username"),
+        password: fd.get("password"), age: Number(fd.get("age")) }) });
+      createStudentForm.reset();
+      $("#formError").textContent = "✅ أُنشئ حساب الطالب. سلّمه اسم المستخدم وكلمة المرور التي سجلتها.";
+      loadStudents();
+    } catch (err) { $("#formError").textContent = err.message; }
+  });
+  if (parts[0] === "dashboard") loadStudents();
+  if (parts[0] === "student") loadStudent(parts[1]);
   const copyBtn = $("#copyBtn");
   if (copyBtn) copyBtn.addEventListener("click", async () => {
     try { await navigator.clipboard.writeText($("#promptText").textContent); copyBtn.textContent = "نُسخ ✓"; }
@@ -219,3 +499,4 @@ $("#menuBtn").addEventListener("click", () => {
 });
 window.addEventListener("hashchange", render);
 render();
+initAuth();

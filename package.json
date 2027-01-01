@@ -1,0 +1,1 @@
+{"dependencies":{"@neondatabase/serverless":"^1.0.0"},"description":"منهج عربي مفتوح المصدر لتعليم الذكاء الاصطناعي للأطفال 6–13 سنة، مع منصة حسابات وتقدم محفوظ في قاعدة بيانات","engines":{"node":">=18"},"name":"ai-for-kids-arabic-curriculum","private":true,"scripts":{"test":"node scripts/test-auth.mjs","validate":"node scripts/validate.mjs"},"type":"module","version":"2.0.0"}
