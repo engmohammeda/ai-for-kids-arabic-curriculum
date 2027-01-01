@@ -8,11 +8,14 @@ import {
   ChevronLeft, ArrowLeft, ArrowRight, Clock, Users, Star, Target, Lightbulb,
   FlaskConical, KeyRound, Quote, Presentation, Check, CheckCircle2, NotebookPen,
   ShieldCheck, ClipboardCheck, Rocket, X, AlertTriangle, Globe, Send, Crown, Sparkles,
+  RotateCcw,
 } from "lucide-react";
 import { useToast } from "@/components/providers";
 import { CopyButton, TrackIcon } from "@/components/ui";
 import { BRAND, cn, type UserRole } from "@/lib/core";
 import type { Lesson, Track, LearnerBrief } from "@/lib/content";
+
+type LessonNavTarget = { id: string; title: string; trackNumber?: number; order?: number };
 
 export function LessonRoomClient({
   role,
@@ -29,8 +32,8 @@ export function LessonRoomClient({
   learner: LearnerBrief | null;
   lesson: Lesson;
   track: Track;
-  prev: { id: string; title: string } | null;
-  next: { id: string; title: string } | null;
+  prev: LessonNavTarget | null;
+  next: LessonNavTarget | null;
   hasTrackQuiz: boolean;
   initialCompleted: boolean;
   initialNotes: string;
@@ -44,6 +47,7 @@ export function LessonRoomClient({
   const [busy, setBusy] = React.useState(false);
   const [present, setPresent] = React.useState(false);
   const [seg, setSeg] = React.useState(0);
+  const [presentEnded, setPresentEnded] = React.useState(false);
   const [answerOpen, setAnswerOpen] = React.useState(false);
   const [activityDone, setActivityDone] = React.useState(false);
   const firstRenderRef = React.useRef(true);
@@ -78,9 +82,15 @@ export function LessonRoomClient({
     if (!present || !isTeacher) return;
     const segments = lesson.teacherScript ?? [];
     const onKey = (e: KeyboardEvent) => {
-      const total = segments.length || 1;
+      const total = segments.length;
       if (e.key === "Escape") setPresent(false);
-      if (e.key === "ArrowLeft") setSeg((s) => Math.min(total - 1, s + 1));
+      if (e.key === "ArrowLeft") {
+        setSeg((s) => {
+          const nextSeg = Math.min(total, s + 1);
+          if (nextSeg >= total) setPresentEnded(true);
+          return nextSeg;
+        });
+      }
       if (e.key === "ArrowRight") setSeg((s) => Math.max(0, s - 1));
     };
     window.addEventListener("keydown", onKey);
@@ -92,6 +102,22 @@ export function LessonRoomClient({
   }, [present, isTeacher, lesson.teacherScript]);
 
   const segments = isTeacher ? lesson.teacherScript ?? [] : [];
+  const isEndScreen = segments.length > 0 && seg >= segments.length;
+
+  function startPresentation() {
+    setSeg(0);
+    setPresent(true);
+  }
+
+  function finishPresentation() {
+    setSeg(segments.length);
+    setPresentEnded(true);
+  }
+
+  function replayPresentation() {
+    setSeg(0);
+    setPresent(true);
+  }
 
   function celebrate() {
     const defaults = { spread: 70, ticks: 220, gravity: 0.9, scalar: 1.05, zIndex: 130 };
@@ -165,8 +191,8 @@ export function LessonRoomClient({
             </div>
             <div className="flex shrink-0 flex-wrap gap-2.5">
               {isTeacher && segments.length > 0 && (
-                <button type="button" onClick={() => { setSeg(0); setPresent(true); }} className="btn-dark">
-                  <Presentation size={18} /> وضع العرض التقديمي
+                <button type="button" onClick={startPresentation} className="btn-dark">
+                  <Presentation size={18} /> {presentEnded ? "إعادة العرض التقديمي" : "وضع العرض التقديمي"}
                 </button>
               )}
               {role === "student" && (
@@ -211,9 +237,24 @@ export function LessonRoomClient({
                   </li>
                 ))}
               </ol>
-              <button type="button" onClick={() => { setSeg(0); setPresent(true); }} className="btn-outline btn-sm mt-6">
-                <Presentation size={16} /> افتح في شاشة عرض تقديمي كبيرة
-              </button>
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-ink-900/[0.08] pt-5">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button type="button" onClick={replayPresentation} className="btn-outline btn-sm">
+                    {presentEnded ? <RotateCcw size={16} /> : <Presentation size={16} />}
+                    {presentEnded ? "إعادة العرض التقديمي" : "افتح في شاشة عرض تقديمي كبيرة"}
+                  </button>
+                  {next && (
+                    <Link href={`/classroom/${next.id}`} className={cn("btn btn-sm", presentEnded ? "btn-primary" : "btn-ghost text-brand-700 hover:bg-brand-50")}>
+                      الانتقال للحصة التالية <ArrowLeft size={16} />
+                    </Link>
+                  )}
+                </div>
+                {prev && (
+                  <Link href={`/classroom/${prev.id}`} className="inline-flex items-center gap-1.5 text-[13px] font-bold text-ink-500 transition-colors hover:text-ink-900">
+                    <ArrowRight size={15} /> الحصة السابقة
+                  </Link>
+                )}
+              </div>
             </Section>
           )}
 
@@ -428,9 +469,15 @@ export function LessonRoomClient({
               </div>
               <div className="mt-4 grid gap-2.5">
                 {segments.length > 0 && (
-                  <button type="button" onClick={() => { setSeg(0); setPresent(true); }} className="btn-dark w-full">
-                    <Presentation size={17} /> وضع العرض التقديمي
+                  <button type="button" onClick={replayPresentation} className="btn-dark w-full">
+                    {presentEnded ? <RotateCcw size={17} /> : <Presentation size={17} />}
+                    {presentEnded ? "إعادة العرض التقديمي" : "وضع العرض التقديمي"}
                   </button>
+                )}
+                {presentEnded && next && (
+                  <Link href={`/classroom/${next.id}`} className="btn-primary w-full">
+                    الانتقال للحصة التالية <ArrowLeft size={17} />
+                  </Link>
                 )}
                 <Link href="/teacher" className="btn-outline w-full">
                   <NotebookPen size={17} /> فتح الحصص وتسجيل الملاحظات للطلاب
@@ -463,12 +510,17 @@ export function LessonRoomClient({
       {/* Presentation mode (Teacher ONLY) */}
       <AnimatePresence>
         {isTeacher && present && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[110] flex flex-col bg-ink-950 text-white">
+          <motion.div initial={{ opacity: 1 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="fixed inset-0 z-[110] flex flex-col bg-ink-950 text-white">
             <div className="bg-grid-dark absolute inset-0 opacity-30" aria-hidden />
             <div className="relative flex items-center justify-between gap-4 border-b border-white/10 px-5 py-4 sm:px-10">
               <div className="min-w-0">
                 <p className="flex items-center gap-2 truncate text-[13px] font-black text-spark-300">
                   <TrackIcon trackNumber={track.number} size={15} /> {track.title} — الحصة {track.number}.{lesson.order}
+                  {!isEndScreen && (
+                    <span className="mr-2 rounded-lg bg-white/10 px-2 py-0.5 text-[11.5px] font-bold text-white/80">
+                      {seg + 1} / {segments.length}
+                    </span>
+                  )}
                 </p>
                 <p className="truncate text-[15px] font-bold text-white/90">{lesson.title}</p>
               </div>
@@ -476,16 +528,86 @@ export function LessonRoomClient({
             </div>
             <div className="relative flex flex-1 items-center overflow-y-auto px-6 py-10 sm:px-16 md:px-28">
               <AnimatePresence mode="wait">
-                <motion.p
-                  key={seg}
-                  initial={{ opacity: 0, y: 26 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -18 }}
-                  transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-                  className="mx-auto max-w-4xl text-balance text-center text-[22px] font-bold leading-[2.1] text-white md:text-[30px] md:leading-[2]"
-                >
-                  {segments[seg]}
-                </motion.p>
+                {!isEndScreen ? (
+                  <motion.p
+                    key={seg}
+                    initial={{ opacity: 1, y: 14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -12 }}
+                    transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                    className="mx-auto max-w-4xl text-balance text-center text-[22px] font-bold leading-[2.1] text-white md:text-[30px] md:leading-[2]"
+                  >
+                    {segments[seg]}
+                  </motion.p>
+                ) : (
+                  <motion.div
+                    key="presentation-ended"
+                    initial={{ opacity: 1, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -12 }}
+                    transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                    className="mx-auto w-full max-w-2xl rounded-[2rem] border border-white/15 bg-white/[0.06] p-8 text-center shadow-2xl backdrop-blur-md sm:p-10"
+                  >
+                    <span className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-mint-500/20 text-mint-400">
+                      <CheckCircle2 size={34} />
+                    </span>
+                    <p className="mt-5 text-[13px] font-black tracking-wide text-spark-300">
+                      انتهى العرض التقديمي للحصة {track.number}.{lesson.order}
+                    </p>
+                    <h2 className="mt-2 text-balance text-2xl font-bold text-white sm:text-3xl">
+                      {lesson.title}
+                    </h2>
+                    <p className="mx-auto mt-3 max-w-lg text-[15px] leading-8 text-white/75">
+                      يمكنك إعادة عرض هذه الحصة من البداية أو الانتقال مباشرة إلى الحصة التالية.
+                    </p>
+
+                    <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+                      <button
+                        type="button"
+                        onClick={replayPresentation}
+                        className="btn-ghost-light w-full sm:w-auto"
+                      >
+                        <RotateCcw size={18} /> إعادة العرض
+                      </button>
+
+                      {next ? (
+                        <Link
+                          href={`/classroom/${next.id}`}
+                          onClick={() => setPresent(false)}
+                          className="btn-spark w-full sm:w-auto"
+                        >
+                          الانتقال للحصة التالية <ArrowLeft size={18} />
+                        </Link>
+                      ) : hasTrackQuiz ? (
+                        <Link
+                          href={`/quiz/${track.id}`}
+                          onClick={() => setPresent(false)}
+                          className="btn-spark w-full sm:w-auto"
+                        >
+                          اختبار الجزيرة {track.number} <ArrowLeft size={18} />
+                        </Link>
+                      ) : (
+                        <Link
+                          href="/classroom"
+                          onClick={() => setPresent(false)}
+                          className="btn-spark w-full sm:w-auto"
+                        >
+                          العودة إلى قائمة الحصص <ArrowLeft size={18} />
+                        </Link>
+                      )}
+                    </div>
+
+                    {next && (
+                      <p className="mt-5 text-[13px] font-semibold text-white/65">
+                        الحصة التالية:{" "}
+                        <span className="font-bold text-white/95">
+                          {next.trackNumber && next.order ? `${next.trackNumber}.${next.order} — ` : ""}
+                          {next.title}
+                        </span>
+                      </p>
+                    )}
+                  </motion.div>
+                )}
               </AnimatePresence>
             </div>
             <div className="relative border-t border-white/10 px-5 py-5 sm:px-10">
@@ -502,10 +624,21 @@ export function LessonRoomClient({
                   <button type="button" onClick={() => setSeg((s) => Math.min(segments.length - 1, s + 1))} className="btn-spark btn-sm">
                     التالي <ArrowLeft size={17} />
                   </button>
-                ) : (
-                  <button type="button" onClick={() => setPresent(false)} className="btn-spark btn-sm">
+                ) : !isEndScreen ? (
+                  <button type="button" onClick={finishPresentation} className="btn-spark btn-sm">
                     إنهاء العرض <Check size={17} strokeWidth={3} />
                   </button>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    {prev && (
+                      <Link href={`/classroom/${prev.id}`} onClick={() => setPresent(false)} className="btn-ghost-light btn-sm hidden sm:inline-flex">
+                        الحصة السابقة
+                      </Link>
+                    )}
+                    <button type="button" onClick={() => setPresent(false)} className="btn-ghost-light btn-sm">
+                      إغلاق العرض <X size={16} />
+                    </button>
+                  </div>
                 )}
               </div>
             </div>

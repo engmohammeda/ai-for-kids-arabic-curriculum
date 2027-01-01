@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import {
   Rocket, Check, ArrowLeft, Clock, Star, Trophy, BookOpen,
   ClipboardCheck, Target, Crown, Lock, MessageCircle, Phone, LayoutDashboard, GraduationCap, Sparkles,
+  Presentation,
 } from "lucide-react";
 import { ProgressRing, TrackIcon } from "@/components/ui";
 import { BRAND, cn, type UserRole } from "@/lib/core";
@@ -169,6 +170,31 @@ export function ClassroomView({
                 </p>
               )}
             </div>
+
+            {role === "teacher" && (
+              <div className="mb-8 flex flex-col items-start justify-between gap-4 rounded-2xl border border-brand-200 bg-brand-50/70 p-6 md:flex-row md:items-center">
+                <div className="flex items-start gap-4">
+                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-ink-950 text-spark-300">
+                    <Presentation size={22} />
+                  </span>
+                  <div>
+                    <p className="text-[12px] font-bold text-brand-700">الجلسة 0 · التقييم والتعارف أمام ولي الأمر</p>
+                    <h3 className="mt-0.5 text-lg font-bold text-ink-950">الجلسة الأولى التأسيسية التقييمية (35 دقيقة)</h3>
+                    <p className="mt-1 text-[13.5px] text-ink-600">
+                      العرض التقديمي التفاعلي الكامل مع القاعدة الثلاثية ومنشئ البرومبت ودليل الإلقاء السري ومعايير التقييم.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex shrink-0 flex-wrap gap-2">
+                  <Link href="/foundation?present=1" className="btn-primary btn-sm">
+                    <Presentation size={15} /> تشغيل العرض الآن
+                  </Link>
+                  <Link href="/foundation" className="btn-outline btn-sm">
+                    دليل المدرب والملخص
+                  </Link>
+                </div>
+              </div>
+            )}
 
             <div className="grid gap-6 lg:grid-cols-2">
               {tracks.map((track) => {

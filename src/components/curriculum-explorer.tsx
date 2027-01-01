@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
-import { Search, Clock, Star, ArrowLeft, BookOpen, SlidersHorizontal, X, Crown } from "lucide-react";
+import { Search, Clock, Star, ArrowLeft, BookOpen, SlidersHorizontal, X, Crown, Presentation } from "lucide-react";
 import curriculumJson from "@/data/curriculum.json";
 import { TrackIcon } from "@/components/ui";
 import { cn } from "@/lib/core";
@@ -132,6 +132,29 @@ export function CurriculumExplorerClient() {
           <Link href="/teacher" className="btn-primary btn-sm hidden sm:inline-flex">
             <BookOpen size={16} /> لوحة إدارة الطلاب
           </Link>
+        </div>
+
+        <div className="mb-10 flex flex-col items-start justify-between gap-4 rounded-2xl border border-ink-200 bg-white p-6 md:flex-row md:items-center">
+          <div className="flex items-start gap-4">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-ink-950 text-spark-300">
+              <Presentation size={22} />
+            </span>
+            <div>
+              <p className="text-[12px] font-bold text-brand-700">الجلسة التأسيسية (تسبق الحصة 1.1)</p>
+              <h2 className="mt-0.5 text-lg font-bold text-ink-950">العرض التقديمي للجلسة الأولى التأسيسية والتقييم</h2>
+              <p className="mt-1 text-[13.5px] text-ink-500">
+                10 شرائح تفاعلية جاهزة للتقديم أمام الطفل وولي الأمر، مع تكييف العمر ومنشئ البرومبت وملخص ولي الأمر.
+              </p>
+            </div>
+          </div>
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <Link href="/foundation?present=1" className="btn-dark btn-sm">
+              <Presentation size={15} /> بدء العرض
+            </Link>
+            <Link href="/foundation" className="btn-outline btn-sm">
+              فتح الدليل الكامل
+            </Link>
+          </div>
         </div>
 
         <div className="space-y-14">

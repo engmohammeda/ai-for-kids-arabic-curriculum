@@ -81,8 +81,24 @@ export default async function LessonRoomPage({ params }: { params: Promise<{ les
       : sortedAll.filter((l) => session.learner.unlockedLessons.includes(l.id));
 
   const idx = visiblePool.findIndex((l) => l.id === lessonId);
-  const prev = idx > 0 ? { id: visiblePool[idx - 1].id, title: visiblePool[idx - 1].title } : null;
-  const next = idx >= 0 && idx < visiblePool.length - 1 ? { id: visiblePool[idx + 1].id, title: visiblePool[idx + 1].title } : null;
+  const prev =
+    idx > 0
+      ? {
+          id: visiblePool[idx - 1].id,
+          title: visiblePool[idx - 1].title,
+          trackNumber: visiblePool[idx - 1].trackNumber,
+          order: visiblePool[idx - 1].order,
+        }
+      : null;
+  const next =
+    idx >= 0 && idx < visiblePool.length - 1
+      ? {
+          id: visiblePool[idx + 1].id,
+          title: visiblePool[idx + 1].title,
+          trackNumber: visiblePool[idx + 1].trackNumber,
+          order: visiblePool[idx + 1].order,
+        }
+      : null;
 
   let initialCompleted = false;
   let initialNotes = "";
@@ -103,6 +119,7 @@ export default async function LessonRoomPage({ params }: { params: Promise<{ les
 
   return (
     <LessonRoomClient
+      key={safeLesson.id}
       role={session.role}
       learner={session.learner}
       lesson={safeLesson}

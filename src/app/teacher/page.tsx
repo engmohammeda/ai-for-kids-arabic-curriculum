@@ -5,7 +5,7 @@ import Link from "next/link";
 import {
   Lock, Loader2, Users, CheckCircle2, ClipboardCheck, Inbox, Star, LogOut,
   ExternalLink, Check, RefreshCw, GraduationCap, Phone, Mail, CalendarClock,
-  Plus, Unlock, BookOpen, KeyRound, Trash2, Crown, MessageCircle, SlidersHorizontal, Eye, EyeOff,
+  Plus, Unlock, BookOpen, KeyRound, Trash2, Crown, MessageCircle, SlidersHorizontal, Eye, EyeOff, Presentation,
 } from "lucide-react";
 import { cn, timeAgoAr, formatDateAr, AVATARS, BRAND } from "@/lib/core";
 import { Stars, Modal } from "@/components/ui";
@@ -297,8 +297,9 @@ export default function TeacherPage() {
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <Link href="/foundation" className="btn-dark btn-sm"><Presentation size={16} /> الجلسة التأسيسية</Link>
             <Link href="/curriculum" className="btn-primary btn-sm"><BookOpen size={16} /> المنهج والسكربتات (50)</Link>
-            <button type="button" onClick={() => setCreateOpen(true)} className="btn-dark btn-sm"><Plus size={16} /> إضافة طالب</button>
+            <button type="button" onClick={() => setCreateOpen(true)} className="btn-outline btn-sm"><Plus size={16} /> إضافة طالب</button>
             <button type="button" onClick={refresh} className="btn-icon !h-9 !w-9" aria-label="تحديث"><RefreshCw size={16} /></button>
             <Link href="/" className="btn-outline btn-sm"><ExternalLink size={15} /> الصفحة العامة</Link>
             <button type="button" onClick={logout} className="btn btn-sm border border-red-200 bg-white text-red-600 hover:bg-red-50"><LogOut size={15} /> خروج</button>

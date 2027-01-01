@@ -294,6 +294,7 @@ export function SiteFooter() {
     role === "teacher"
       ? [
           { href: "/teacher", label: "لوحة المدرب" },
+          { href: "/foundation", label: "الجلسة التأسيسية" },
           { href: "/curriculum", label: "المنهج الكامل (50)" },
           { href: "/classroom", label: "غرفة الحصة" },
           { href: "/quiz", label: "الاختبارات" },

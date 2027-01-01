@@ -46,6 +46,7 @@ export const STUDENT_NAV: NavItem[] = [
 
 export const TEACHER_NAV: NavItem[] = [
   { href: "/teacher", label: "لوحة المدرب", highlight: true },
+  { href: "/foundation", label: "الجلسة التأسيسية" },
   { href: "/curriculum", label: "المنهج (50)" },
   { href: "/classroom", label: "غرفة الحصّة" },
   { href: "/quiz", label: "الاختبارات" },
