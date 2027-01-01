@@ -74,6 +74,8 @@ function home(){
   ${tracks.map(t => `<article class="card track-card" style="--c:${t.color}"><div class="icon">${t.icon}</div>
     <h3>المسار ${t.number}: ${esc(t.title)}</h3><p><strong>${esc(t.subtitle)}</strong></p><p class="muted">${esc(t.description)}</p>
     <p>${t.lessonIds.length} درسًا · أُنجز ${t.lessonIds.filter(id => progress[id]).length}</p>
+    ${t.objectives ? `<h4>🎯 أهداف المسار</h4><ul>${t.objectives.map(o => `<li>${esc(o)}</li>`).join("")}</ul>` : ""}
+    ${t.capstone ? `<h4>🏆 التحدي الختامي</h4><p>${esc(t.capstone)}</p>` : ""}
     <a class="btn secondary" href="#/lessons?track=${t.id}">دروس هذا المسار</a></article>`).join("")}
   </section>
   <h2 class="section">كيف تستخدم المنهج؟</h2><section class="grid">
@@ -108,9 +110,13 @@ function lessonView(id){
   return `<p><a href="#/lessons?track=${l.track}">← كل دروس ${esc(trackById(l.track).title)}</a></p>
   <article class="detail"><div>${badges(l)}</div><h1>${l.trackNumber}.${l.order} ${esc(l.title)}</h1>
   <p><strong>الهدف:</strong> ${esc(l.objective)}</p>
+  ${l.keyIdea ? `<div class="alert"><strong>🧭 الفكرة المحورية:</strong> ${esc(l.keyIdea)}</div>` : ""}
   <h2>🎬 افتتاحية مشوقة</h2><p>${esc(l.hook)}</p>
   <h2>🎤 سكربت إلقاء المعلّم</h2><div class="script">${l.teacherScript.map(p => `<p>${esc(p)}</p>`).join("")}</div>
   <h2>💡 مثال يقرب الفكرة</h2><p>${esc(l.example)}</p>
+  ${l.realExample ? `<h2>🌍 من الواقع ومن فيديوهات الدورة</h2><p>${esc(l.realExample)}</p>` : ""}
+  ${l.misconception ? `<h2>⚠️ مفهوم خاطئ نصححه</h2><p>${esc(l.misconception)}</p>` : ""}
+  ${l.ageAdaptation ? `<h2>👦 تكييف حسب العمر</h2><p><strong>6–9 سنوات:</strong> ${esc(l.ageAdaptation["6-9"])}</p><p><strong>10–13 سنة:</strong> ${esc(l.ageAdaptation["10-13"])}</p>` : ""}
   <h2>🧪 نشاط عملي</h2><p>${esc(l.activity)}</p>
   <h2>⌨️ أمر نصي جاهز للتجربة بإشراف المعلّم</h2><div class="prompt" id="promptText">${esc(l.promptExample)}</div>
   <p><button class="btn secondary" id="copyBtn" type="button">نسخ الأمر</button></p>
