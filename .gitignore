@@ -1,6 +1,10 @@
 .DS_Store
 node_modules/
+.next/
+out/
 *.log
+*.tsbuildinfo
+next-env.d.ts
 .vscode/
 .idea/
 .env

@@ -19,3 +19,12 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+--------------------------------------------------------------------------------
+This product incorporates the original Arabic AI-for-kids curriculum content
+(4 tracks / 50 lessons) from:
+  https://github.com/engmohammeda/ai-for-kids-arabic-curriculum
+Authored by engmohammeda and contributors, licensed under the MIT License.
+The integrated platform (design system, application code, database schema,
+interactive quiz bank and generated imagery) was built as a professional
+Next.js + PostgreSQL product on top of that open curriculum.
