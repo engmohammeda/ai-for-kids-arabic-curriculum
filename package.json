@@ -1,1 +1,13 @@
-{"dependencies":{"@neondatabase/serverless":"^1.0.0"},"description":"منهج عربي مفتوح المصدر لتعليم الذكاء الاصطناعي للأطفال 6–13 سنة، مع منصة حسابات وتقدم محفوظ في قاعدة بيانات","engines":{"node":">=18"},"name":"ai-for-kids-arabic-curriculum","private":true,"scripts":{"test":"node scripts/test-auth.mjs","validate":"node scripts/validate.mjs"},"type":"module","version":"2.0.0"}
+{
+  "name": "ai-for-kids-arabic-curriculum",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "description": "منصة رُوّاد — أكاديمية عربية احترافية لتعليم الذكاء الاصطناعي للأطفال 6–13 سنة: قسم المدرب، قسم الحصة، قسم الاختبار، ولوحة متابعة سحابية",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "test": "node scripts/test-auth.mjs && node scripts/validate.mjs && node scripts/validate-content.mjs",
+    "validate": "node scripts/validate.mjs && node scripts/validate-content.mjs"
+  },
+  "dependencies": { "@neondatabase/serverless": "^1.0.0" }
+}

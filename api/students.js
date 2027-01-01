@@ -21,14 +21,25 @@ function studentSummary(row) {
     percent: Math.round(completedIds.length / LESSON_ORDER.length * 100),
     completedLessonIds: completedIds,
     nextLessonId,
-    teacherNote: row.teacher_note || ""
+    teacherNote: row.teacher_note || "",
+    quizBest: row.quiz_best || {},
+    quizzesPassed: Object.values(row.quiz_best || {}).filter(q => q.score / q.total >= 0.7).length
   };
 }
 
 const SUMMARY_SELECT = `
   SELECT u.id, u.username, u.display_name, u.age, u.created_at, u.last_login_at, u.teacher_note,
     COALESCE(array_agg(p.lesson_id) FILTER (WHERE p.completed), '{}') AS completed_ids,
-    MAX(p.updated_at) AS last_activity_at
+    MAX(p.updated_at) AS last_activity_at,
+    COALESCE((
+      SELECT jsonb_object_agg(b.quiz_id, jsonb_build_object(
+        'score', b.score, 'total', b.total, 'createdAt', b.created_at))
+      FROM (
+        SELECT DISTINCT ON (quiz_id) quiz_id, score, total, created_at
+        FROM quiz_attempts WHERE user_id = u.id
+        ORDER BY quiz_id, score DESC, created_at DESC
+      ) b
+    ), '{}'::jsonb) AS quiz_best
   FROM users u LEFT JOIN progress p ON p.user_id = u.id`;
 
 export default async function handler(req, res) {
@@ -52,11 +63,18 @@ export default async function handler(req, res) {
     const detail = await sql`
       SELECT lesson_id, completed, note, updated_at FROM progress
       WHERE user_id = ${id} ORDER BY updated_at DESC`;
+    const quizAttempts = await sql`
+      SELECT quiz_id, score, total, created_at FROM quiz_attempts
+      WHERE user_id = ${id} ORDER BY created_at DESC LIMIT 20`;
     return sendJson(res, 200, {
       ok: true,
       student: studentSummary(rows[0]),
       lessons: detail.map(r => ({
         lessonId: r.lesson_id, completed: r.completed, note: r.note, updatedAt: r.updated_at
+      })),
+      quizAttempts: quizAttempts.map(r => ({
+        quizId: r.quiz_id, score: r.score, total: r.total,
+        percent: Math.round(r.score / r.total * 100), createdAt: r.created_at
       }))
     });
   }

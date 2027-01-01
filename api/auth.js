@@ -36,7 +36,8 @@ export default async function handler(req, res) {
   }
 
   const rows = await sql`
-    SELECT id, username, display_name, role, age, password_hash, created_at, last_login_at
+    SELECT id, username, display_name, role, age, password_hash,
+      coach_headline, coach_bio, coach_credentials, coach_avatar, created_at, last_login_at
     FROM users WHERE username = ${username}`;
   const user = rows[0];
   const ok = user && await verifyPassword(password, user.password_hash);

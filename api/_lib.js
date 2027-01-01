@@ -61,9 +61,24 @@ export async function ensureSchema(sql) {
           ip TEXT NOT NULL DEFAULT '',
           attempted_at TIMESTAMPTZ NOT NULL DEFAULT now()
         )`;
+      await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS coach_headline TEXT NOT NULL DEFAULT ''`;
+      await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS coach_bio TEXT NOT NULL DEFAULT ''`;
+      await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS coach_credentials TEXT NOT NULL DEFAULT ''`;
+      await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS coach_avatar TEXT NOT NULL DEFAULT ''`;
+      await sql`
+        CREATE TABLE IF NOT EXISTS quiz_attempts (
+          id SERIAL PRIMARY KEY,
+          user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          quiz_id TEXT NOT NULL,
+          score INTEGER NOT NULL,
+          total INTEGER NOT NULL,
+          answers JSONB NOT NULL DEFAULT '{}'::jsonb,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )`;
       await sql`CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id)`;
       await sql`CREATE INDEX IF NOT EXISTS idx_progress_user ON progress(user_id)`;
       await sql`CREATE INDEX IF NOT EXISTS idx_login_attempts ON login_attempts(username, attempted_at)`;
+      await sql`CREATE INDEX IF NOT EXISTS idx_quiz_attempts_user ON quiz_attempts(user_id, quiz_id, created_at DESC)`;
     })().catch(err => { schemaReady = null; throw err; });
   }
   return schemaReady;
@@ -115,6 +130,26 @@ export function validPassword(password) {
 }
 export function validDisplayName(name) {
   return typeof name === "string" && name.trim().length >= 2 && name.trim().length <= 60;
+}
+
+// ---------- coach avatar ----------
+// تُرفع الصورة كـ data URL بعد تصغيرها في المتصفح، وتُخزَّن في عمود نصي.
+// حدود صارمة تحمي القاعدة من بيانات ضخمة أو من محتوى غير صورة.
+export const AVATAR_MAX_BYTES = 220 * 1024;
+const AVATAR_TYPES = ["image/png", "image/jpeg", "image/webp"];
+const AVATAR_PATTERN = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/;
+
+export function validateAvatar(value) {
+  if (value === "" || value === null || value === undefined) return { ok: true, value: "" };
+  if (typeof value !== "string") return { ok: false, message: "صيغة الصورة غير صالحة." };
+  const match = AVATAR_PATTERN.exec(value);
+  if (!match) return { ok: false, message: "الصورة يجب أن تكون بصيغة PNG أو JPG أو WebP." };
+  if (!AVATAR_TYPES.includes(match[1])) return { ok: false, message: "نوع الصورة غير مدعوم." };
+  const approxBytes = Math.floor((match[2].length * 3) / 4);
+  if (approxBytes > AVATAR_MAX_BYTES) {
+    return { ok: false, message: "حجم الصورة كبير جدًا (الحد الأقصى 220 كيلوبايت). اختر صورة أصغر." };
+  }
+  return { ok: true, value };
 }
 export function validAge(age) {
   return Number.isInteger(age) && age >= 4 && age <= 18;
@@ -185,7 +220,8 @@ export async function currentUser(sql, req) {
   const token = parseCookies(req)[SESSION_COOKIE];
   if (!token) return null;
   const rows = await sql`
-    SELECT u.id, u.username, u.display_name, u.role, u.age, u.created_at, u.last_login_at
+    SELECT u.id, u.username, u.display_name, u.role, u.age,
+      u.coach_headline, u.coach_bio, u.coach_credentials, u.coach_avatar, u.created_at, u.last_login_at
     FROM sessions s JOIN users u ON u.id = s.user_id
     WHERE s.token_hash = ${hashToken(token)} AND s.expires_at > now()`;
   return rows[0] ? publicUser(rows[0]) : null;
@@ -198,6 +234,10 @@ export function publicUser(u) {
     displayName: u.display_name,
     role: u.role,
     age: u.age,
+    coachHeadline: u.coach_headline || '',
+    coachBio: u.coach_bio || '',
+    coachCredentials: u.coach_credentials || '',
+    coachAvatar: u.coach_avatar || '',
     createdAt: u.created_at,
     lastLoginAt: u.last_login_at
   };

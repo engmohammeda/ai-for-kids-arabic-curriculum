@@ -3,7 +3,8 @@
 import assert from "node:assert";
 import {
   hashPassword, verifyPassword, newSessionToken, hashToken,
-  validUsername, validPassword, validAge, validLessonId, LESSON_ORDER
+  validUsername, validPassword, validAge, validLessonId, LESSON_ORDER,
+  validateAvatar, AVATAR_MAX_BYTES
 } from "../api/_lib.js";
 
 const hash = await hashPassword("correct horse battery");
@@ -33,4 +34,17 @@ assert.equal(validLessonId("x"), false);
 assert.equal(LESSON_ORDER.length, 50, "50 lessons in order");
 assert.equal(new Set(LESSON_ORDER).size, 50, "lesson ids unique");
 
-console.log("✓ auth helpers: scrypt hashing, session tokens, validation, 50 lesson ids");
+// ---------- coach avatar validation ----------
+const tinyPng = "data:image/png;base64,iVBORw0KGgo=";
+assert.equal(validateAvatar(tinyPng).ok, true, "valid png data url accepted");
+assert.equal(validateAvatar("").ok, true, "empty avatar clears the field");
+assert.equal(validateAvatar(null).ok, true, "null avatar clears the field");
+assert.equal(validateAvatar("data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=").ok, false, "svg rejected");
+assert.equal(validateAvatar("data:text/html;base64,PGgxPjwvaDE+").ok, false, "html rejected");
+assert.equal(validateAvatar("https://example.com/a.png").ok, false, "remote url rejected");
+assert.equal(validateAvatar(12345).ok, false, "non-string rejected");
+assert.equal(validateAvatar("data:image/png;base64,!!!not-base64!!!").ok, false, "malformed base64 rejected");
+const huge = "data:image/png;base64," + "A".repeat(Math.ceil(AVATAR_MAX_BYTES * 4 / 3) + 16);
+assert.equal(validateAvatar(huge).ok, false, "oversized avatar rejected");
+
+console.log("✓ auth helpers: scrypt hashing, session tokens, validation, 50 lesson ids, avatar guards");
