@@ -45,7 +45,7 @@ async function main() {
           t.description ?? "",
           t.color ?? "#6c52ff",
           t.icon ?? "✦",
-          `/images/track-${t.number}.png`,
+          `/images/track-${t.number}.jpg`,
           JSON.stringify(t.objectives ?? []),
           t.capstone ?? "",
         ],

@@ -132,7 +132,7 @@ export function QuizPlayerClient({ trackId, role, hasLearner }: { trackId: strin
       <div className="container-x pt-10 md:pt-14">
         <AnimatePresence mode="wait">
           {stage === "intro" && (
-            <motion.div key="intro" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }} transition={{ duration: 0.5 }} className="mx-auto max-w-3xl">
+            <motion.div key="intro" initial={{ opacity: 1, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.35 }} className="mx-auto max-w-3xl">
               <div className="card relative overflow-hidden p-8 text-center shadow-soft md:p-12">
                 <div className="absolute -top-20 left-1/2 h-64 w-64 -translate-x-1/2 rounded-full bg-brand-500/15 blur-3xl" aria-hidden />
                 <span className="relative mx-auto grid h-20 w-20 place-items-center rounded-[1.8rem] bg-gradient-to-br from-brand-600 to-blush-500 text-white shadow-glow-brand">
@@ -169,7 +169,7 @@ export function QuizPlayerClient({ trackId, role, hasLearner }: { trackId: strin
           )}
 
           {stage === "play" && current && (
-            <motion.div key={`play-${idx}`} initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} transition={{ duration: 0.4 }} className="mx-auto max-w-3xl">
+            <motion.div key={`play-${idx}`} initial={{ opacity: 1, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.3 }} className="mx-auto max-w-3xl">
               <div className="mb-5">
                 <div className="mb-2.5 flex items-center justify-between text-[13px] font-black">
                   <span className="text-brand-700">السؤال {idx + 1} من {total}</span>
@@ -228,7 +228,7 @@ export function QuizPlayerClient({ trackId, role, hasLearner }: { trackId: strin
                       <div className={cn("mt-5 flex items-start gap-3 rounded-2xl p-5", picked === current.correctIndex ? "bg-mint-300/15 text-mint-800" : "bg-spark-50 text-spark-800")}>
                         {picked === current.correctIndex ? <CheckCircle2 size={22} className="mt-0.5 shrink-0 text-mint-600" /> : <XCircle size={22} className="mt-0.5 shrink-0 text-spark-600" />}
                         <div>
-                          <p className="text-[15px] font-black">{picked === current.correctIndex ? "إجابة صحيحة! أحسنت 🌟" : "إجابة قابلة للتحسين — وهذا هو التعلم الحقيقي"}</p>
+                          <p className="text-[15px] font-black">{picked === current.correctIndex ? "إجابة صحيحة! أحسنت" : "إجابة قابلة للتحسين — وهذا هو التعلم الحقيقي"}</p>
                           <p className="mt-1.5 text-[13.8px] font-semibold leading-8">{current.explanation}</p>
                         </div>
                       </div>
@@ -246,7 +246,7 @@ export function QuizPlayerClient({ trackId, role, hasLearner }: { trackId: strin
           )}
 
           {stage === "result" && (
-            <motion.div key="result" initial={{ opacity: 0, y: 26 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="mx-auto max-w-4xl space-y-6">
+            <motion.div key="result" initial={{ opacity: 1, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="mx-auto max-w-4xl space-y-6">
               <div className="noise-layer relative overflow-hidden rounded-[2.2rem] bg-dark-mesh p-8 text-center text-white shadow-soft md:p-12">
                 <div className="bg-grid-dark absolute inset-0 opacity-30" aria-hidden />
                 <div className="relative flex flex-col items-center">
@@ -254,7 +254,7 @@ export function QuizPlayerClient({ trackId, role, hasLearner }: { trackId: strin
                     <span className="text-4xl font-black tnum">{percent}%</span>
                   </ProgressRing>
                   <h1 className="mt-6 text-balance text-3xl font-bold md:text-4xl">
-                    {percent >= 90 ? "أداء استثنائي.. أنت قائد ذكاء صغير! 🏆" : passed ? "إتقان رائع! واصل التقدّم 🎉" : "بداية واعدة.. المراجعة تصنع الأبطال 💪"}
+                    {percent >= 90 ? "أداء استثنائي.. أنت قائد ذكاء صغير!" : passed ? "إتقان رائع! واصل التقدّم" : "بداية واعدة.. المراجعة تصنع الأبطال"}
                   </h1>
                   <p className="mt-3 max-w-xl text-[15px] leading-8 text-ink-200/85">
                     {passed
@@ -265,7 +265,7 @@ export function QuizPlayerClient({ trackId, role, hasLearner }: { trackId: strin
                   {passed && (
                     <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.35, type: "spring", stiffness: 200, damping: 13 }} className="mt-6 flex items-center gap-3 rounded-full border border-spark-300/40 bg-spark-400/15 px-6 py-3">
                       <Award size={24} className="text-spark-300" />
-                      <span className="text-[15px] font-black text-spark-200">وسام إتقان: {quiz.title}</span>
+                      <span className="text-[15px] font-black text-spark-200">نتيجة متميزة في: {quiz.title}</span>
                     </motion.div>
                   )}
 

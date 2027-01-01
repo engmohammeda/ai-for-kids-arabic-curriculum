@@ -126,6 +126,9 @@ export async function POST(request: Request) {
         answers: body.answers ?? null,
       })
       .returning();
+    if (!attempt) {
+      return NextResponse.json({ error: "Service temporarily unavailable (database offline)" }, { status: 503 });
+    }
     return NextResponse.json({ ok: true, attemptId: attempt.id });
   }
 

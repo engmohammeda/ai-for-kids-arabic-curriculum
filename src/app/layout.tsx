@@ -21,8 +21,9 @@ export const metadata: Metadata = {
     "هندسة الأوامر للأطفال",
     "قادة الذكاء",
   ],
-  authors: [{ name: BRAND.trainer }],
-  creator: BRAND.trainer,
+  authors: [{ name: BRAND.rightsHolder }],
+  creator: BRAND.rightsHolder,
+  publisher: BRAND.rightsHolder,
   openGraph: {
     title: `${BRAND.fullName} — ${BRAND.tagline}`,
     description:
@@ -30,22 +31,22 @@ export const metadata: Metadata = {
     type: "website",
     locale: "ar_AR",
     siteName: BRAND.fullName,
-    images: [{ url: "/images/hero.png", width: 1200, height: 675, alt: BRAND.fullName }],
+    images: [{ url: "/images/hero.jpg", width: 1200, height: 900, alt: BRAND.fullName }],
   },
   twitter: {
     card: "summary_large_image",
     title: BRAND.fullName,
     description: "خطة ومنهج مدروس لتعليم الأطفال الذكاء الاصطناعي خطوة بخطوة بإشراف المدرب محمد البخيتي.",
-    images: ["/images/hero.png"],
+    images: ["/images/hero.jpg"],
   },
   icons: {
     icon:
-      "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%9A%80%3C/text%3E%3C/svg%3E",
+      "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23090e1a'/%3E%3Cpath d='M32 14l5.2 12.8L50 32l-12.8 5.2L32 50l-5.2-12.8L14 32l12.8-5.2z' fill='%23fff'/%3E%3Ccircle cx='48' cy='16' r='5' fill='%232563eb'/%3E%3C/svg%3E",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b0b1f",
+  themeColor: "#090e1a",
   width: "device-width",
   initialScale: 1,
 };

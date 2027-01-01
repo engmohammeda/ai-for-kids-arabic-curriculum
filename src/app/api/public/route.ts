@@ -44,6 +44,9 @@ export async function POST(request: Request) {
         status: "new",
       })
       .returning({ id: leads.id });
+    if (!lead) {
+      return NextResponse.json({ error: "Service temporarily unavailable (database offline)" }, { status: 503 });
+    }
     return NextResponse.json({ ok: true, id: lead.id }, { status: 201 });
   }
 
@@ -67,6 +70,9 @@ export async function POST(request: Request) {
         featured: false,
       })
       .returning({ id: reviews.id });
+    if (!review) {
+      return NextResponse.json({ error: "Service temporarily unavailable (database offline)" }, { status: 503 });
+    }
     return NextResponse.json({ ok: true, id: review.id, note: "شكرًا! سيظهر رأيك بعد مراجعة المدرب." }, { status: 201 });
   }
 

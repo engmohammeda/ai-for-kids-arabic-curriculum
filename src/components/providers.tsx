@@ -4,7 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { CheckCircle2, Sparkles, X, Loader2, PartyPopper, MessageCircle, Phone } from "lucide-react";
-import { cn, PLANS, BRAND, type Plan, type UserRole } from "@/lib/core";
+import { cn, TRAINING_MODES, BRAND, type TrainingMode, type UserRole } from "@/lib/core";
 import { Modal } from "@/components/ui";
 
 /* --------------------------------- Session -------------------------------- */
@@ -87,23 +87,39 @@ export function useEnroll(): EnrollContextValue {
 }
 
 function EnrollModalHost({ open, setOpen, initialPlanId }: { open: boolean; setOpen: (v: boolean) => void; initialPlanId?: string }) {
-  const [planId, setPlanId] = React.useState<string>(initialPlanId ?? "full-journey");
-  const [status, setStatus] = React.useState<"idle" | "loading" | "success">("idle");
-  const [form, setForm] = React.useState({ parentName: "", contact: "", childName: "", childAge: "11", message: "" });
+  const [modeId, setModeId] = React.useState<"online" | "in-person">(
+    initialPlanId === "in-person" ? "in-person" : "online",
+  );
+  const [status, setStatus] = React.useState<"idle" | "loading" | "success" | "offline">("idle");
+  const [form, setForm] = React.useState({
+    parentName: "",
+    contact: "",
+    childName: "",
+    childAge: "11",
+    location: "",
+    message: "",
+  });
 
   React.useEffect(() => {
     if (open) {
-      setPlanId(initialPlanId ?? "full-journey");
+      setModeId(initialPlanId === "in-person" ? "in-person" : "online");
       setStatus("idle");
     }
   }, [open, initialPlanId]);
 
-  const plan: Plan = PLANS.find((p) => p.id === planId) ?? PLANS[1];
+  const mode: TrainingMode = TRAINING_MODES.find((m) => m.id === modeId) ?? TRAINING_MODES[0];
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!form.parentName.trim() || !form.contact.trim()) return;
     setStatus("loading");
+    const composedMessage = [
+      `نوع التدريب: ${mode.name}`,
+      form.location.trim() ? `موقع الطفل / المدينة: ${form.location.trim()}` : "",
+      form.message.trim(),
+    ]
+      .filter(Boolean)
+      .join(" | ");
     try {
       const res = await fetch("/api/public", {
         method: "POST",
@@ -114,36 +130,59 @@ function EnrollModalHost({ open, setOpen, initialPlanId }: { open: boolean; setO
           contact: form.contact,
           childName: form.childName,
           childAge: Number(form.childAge) || null,
-          plan: plan.name,
-          message: form.message,
+          plan: mode.name,
+          message: composedMessage,
         }),
       });
+      if (res.status === 503) {
+        setStatus("offline");
+        return;
+      }
       if (!res.ok) throw new Error("request failed");
       setStatus("success");
     } catch {
-      setStatus("success");
+      setStatus("offline");
     }
   }
 
   return (
     <Modal open={open} onClose={() => setOpen(false)}>
-      {status === "success" ? (
+      {status === "success" || status === "offline" ? (
         <div className="py-6 text-center">
           <motion.div
-            initial={{ scale: 0, rotate: -20 }}
-            animate={{ scale: 1, rotate: 0 }}
-            transition={{ type: "spring", stiffness: 220, damping: 14 }}
-            className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-mint-300/20 text-mint-600"
+            initial={{ scale: 0.85 }}
+            animate={{ scale: 1 }}
+            transition={{ type: "spring", stiffness: 260, damping: 18 }}
+            className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-mint-500/10 text-mint-700"
           >
-            <PartyPopper size={38} />
+            {status === "success" ? <PartyPopper size={30} /> : <MessageCircle size={30} />}
           </motion.div>
-          <h3 className="mt-5 text-2xl font-bold text-ink-950">تم استلام طلب الموعد بنجاح!</h3>
-          <p className="mx-auto mt-3 max-w-sm text-[15px] leading-8 text-ink-500">
-            شكرًا لثقتك بالمدرب {BRAND.trainer}. سنتواصل معك عبر الواتساب أو الهاتف لتحديد المواعيد المناسبة لولدك وترتيب بداية رحلته.
+          <h3 className="mt-5 font-display text-2xl font-bold text-ink-950">
+            {status === "success" ? "تم استلام طلب الموعد بنجاح" : "تواصل معنا مباشرة لتأكيد الموعد"}
+          </h3>
+          <p className="mx-auto mt-3 max-w-sm text-[14.5px] leading-8 text-ink-600">
+            {status === "success"
+              ? `شكرًا لثقتك بـ${BRAND.rightsHolder}. سنتواصل معك عبر الواتساب أو الهاتف لتأكيد نوع التدريب (${mode.name}) وتحديد السعر والمواعيد المناسبة.`
+              : "تعذر حفظ الطلب مؤقتًا لأن قاعدة البيانات غير متصلة حاليًا. اضغط أيقونة الواتساب أو الاتصال للتنسيق المباشر وتحديد السعر والموعد."}
           </p>
-          <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
-            <a href={BRAND.whatsappUrl} target="_blank" rel="noopener noreferrer" className="btn bg-mint-600 text-white hover:bg-mint-500">
-              <MessageCircle size={18} /> راسل المدرب واتساب الآن
+          <div className="mt-7 flex items-center justify-center gap-3">
+            <a
+              href={BRAND.whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="تواصل عبر واتساب"
+              title="تواصل عبر واتساب"
+              className="grid h-11 w-11 place-items-center rounded-xl bg-mint-600 text-white transition-colors hover:bg-mint-700"
+            >
+              <MessageCircle size={20} />
+            </a>
+            <a
+              href={BRAND.telUrl}
+              aria-label="اتصال مباشر"
+              title="اتصال مباشر"
+              className="grid h-11 w-11 place-items-center rounded-xl border border-ink-300 bg-white text-ink-900 transition-colors hover:border-ink-900"
+            >
+              <Phone size={19} />
             </a>
             <button type="button" className="btn-outline" onClick={() => setOpen(false)}>
               إغلاق
@@ -153,36 +192,36 @@ function EnrollModalHost({ open, setOpen, initialPlanId }: { open: boolean; setO
       ) : (
         <>
           <div className="mb-5 pe-10">
-            <span className="eyebrow">دروس خصوصية بإشراف {BRAND.trainer}</span>
-            <h3 className="mt-3 text-2xl font-bold leading-snug text-ink-950 sm:text-[1.7rem]">احجز موعدًا لولدك</h3>
-            <p className="mt-1.5 text-sm leading-7 text-ink-500">
-              اختر الباقة المناسبة وسيتواصل معك المدرب لتنسيق المواعيد الفردية ومتابعة خطة طفلك خطوة بخطوة.
+            <p className="eyebrow">دروس خصوصية بإشراف {BRAND.trainer}</p>
+            <h3 className="mt-2 font-display text-2xl font-bold leading-snug text-ink-950">احجز موعدًا لولدك</h3>
+            <p className="mt-1.5 text-[14px] leading-7 text-ink-500">
+              اختر نوع التدريب المناسب؛ وتُحدَّد الرسوم والمواعيد عند التواصل المباشر حسب موقع الطفل ونوع التدريب.
             </p>
           </div>
 
-          <div className="mb-5 grid gap-2">
-            {PLANS.map((p) => (
+          <div className="mb-5 grid gap-2 sm:grid-cols-2">
+            {TRAINING_MODES.map((m) => (
               <button
-                key={p.id}
+                key={m.id}
                 type="button"
-                onClick={() => setPlanId(p.id)}
+                onClick={() => setModeId(m.id)}
                 className={cn(
-                  "flex items-center justify-between gap-3 rounded-2xl border-2 px-4 py-3 text-start transition-all",
-                  planId === p.id ? "border-brand-500 bg-brand-50/70 shadow-card" : "border-ink-900/10 bg-white hover:border-brand-200",
+                  "flex flex-col items-start gap-1 rounded-xl border px-4 py-3 text-start transition-colors",
+                  modeId === m.id ? "border-brand-700 bg-brand-50/50" : "border-ink-200 bg-white hover:border-ink-300",
                 )}
               >
-                <span className="flex items-center gap-3">
-                  <span className={cn("grid h-5 w-5 shrink-0 place-items-center rounded-full border-2", planId === p.id ? "border-brand-600 bg-brand-600 text-white" : "border-ink-300")}>
-                    {planId === p.id && <CheckCircle2 size={13} />}
-                  </span>
-                  <span>
-                    <span className="block text-[14.5px] font-extrabold text-ink-950">{p.name}</span>
-                    <span className="block text-xs font-semibold text-ink-400">{p.period}</span>
+                <span className="flex w-full items-center justify-between gap-2">
+                  <span className="text-[14px] font-bold text-ink-950">{m.name}</span>
+                  <span
+                    className={cn(
+                      "grid h-5 w-5 shrink-0 place-items-center rounded-full border",
+                      modeId === m.id ? "border-brand-700 bg-brand-700 text-white" : "border-ink-300",
+                    )}
+                  >
+                    {modeId === m.id && <CheckCircle2 size={13} />}
                   </span>
                 </span>
-                <span className="whitespace-nowrap text-[15px] font-black text-brand-700 tnum">
-                  {p.price.toLocaleString("en-US")} {BRAND.currency}
-                </span>
+                <span className="text-[12px] font-medium text-ink-500">{m.badge}</span>
               </button>
             ))}
           </div>
@@ -213,22 +252,49 @@ function EnrollModalHost({ open, setOpen, initialPlanId }: { open: boolean; setO
               </div>
             </div>
             <div>
+              <label className="label-field" htmlFor="lead-location">
+                موقع الطفل / المدينة {mode.requiresLocation ? "*" : "(اختياري)"}
+              </label>
+              <input
+                id="lead-location"
+                required={mode.requiresLocation}
+                className="input-field"
+                placeholder={mode.requiresLocation ? "المدينة والحي لتنسيق الحضور وتحديد التكلفة" : "مثال: الرياض / جدة / خارج المملكة"}
+                value={form.location}
+                onChange={(e) => setForm({ ...form, location: e.target.value })}
+              />
+            </div>
+            <div>
               <label className="label-field" htmlFor="lead-msg">الأيام والأوقات المناسبة وملاحظاتك (اختياري)</label>
               <textarea id="lead-msg" rows={2} className="input-field resize-none" placeholder="مثال: الفترة المسائية بعد الساعة 5 مساءً" value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} />
             </div>
+            <p className="text-[12.5px] font-medium text-ink-500">
+              يُحدَّد السعر النهائي عند الاتصال أو الواتساب حسب نوع التدريب وموقع الطفل.
+            </p>
             <button type="submit" disabled={status === "loading"} className="btn-primary btn-lg mt-1 w-full">
-              {status === "loading" ? <Loader2 size={19} className="animate-spin" /> : <Sparkles size={18} />}
-              {status === "loading" ? "جارٍ إرسال الطلب…" : `تأكيد طلب الموعد · ${plan.name}`}
+              {status === "loading" ? <Loader2 size={18} className="animate-spin" /> : <CheckCircle2 size={18} />}
+              {status === "loading" ? "جارٍ إرسال الطلب…" : `تأكيد طلب الموعد · ${mode.name}`}
             </button>
           </form>
 
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-3 border-t border-ink-900/[0.06] pt-4 text-xs font-extrabold">
-            <a href={BRAND.whatsappUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-mint-700 hover:underline">
-              <MessageCircle size={15} /> واتساب مباشر: <span dir="ltr">{BRAND.phoneDisplay}</span>
+          <div className="mt-4 flex items-center justify-center gap-3 border-t border-ink-200 pt-4">
+            <a
+              href={BRAND.whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="تواصل عبر واتساب"
+              title="تواصل عبر واتساب"
+              className="grid h-10 w-10 place-items-center rounded-xl bg-mint-600 text-white transition-colors hover:bg-mint-700"
+            >
+              <MessageCircle size={18} />
             </a>
-            <span className="text-ink-300">·</span>
-            <a href={BRAND.telUrl} className="inline-flex items-center gap-1.5 text-brand-700 hover:underline">
-              <Phone size={14} /> اتصال هاتفي
+            <a
+              href={BRAND.telUrl}
+              aria-label="اتصال مباشر"
+              title="اتصال مباشر"
+              className="grid h-10 w-10 place-items-center rounded-xl border border-ink-300 bg-white text-ink-900 transition-colors hover:border-ink-900"
+            >
+              <Phone size={17} />
             </a>
           </div>
         </>

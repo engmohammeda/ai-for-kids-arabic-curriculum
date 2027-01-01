@@ -7,10 +7,10 @@ import confetti from "canvas-confetti";
 import {
   ChevronLeft, ArrowLeft, ArrowRight, Clock, Users, Star, Target, Lightbulb,
   FlaskConical, KeyRound, Quote, Presentation, Check, CheckCircle2, NotebookPen,
-  ShieldCheck, ClipboardCheck, Rocket, X, AlertTriangle, Globe, Send, Crown,
+  ShieldCheck, ClipboardCheck, Rocket, X, AlertTriangle, Globe, Send, Crown, Sparkles,
 } from "lucide-react";
 import { useToast } from "@/components/providers";
-import { CopyButton } from "@/components/ui";
+import { CopyButton, TrackIcon } from "@/components/ui";
 import { BRAND, cn, type UserRole } from "@/lib/core";
 import type { Lesson, Track, LearnerBrief } from "@/lib/content";
 
@@ -142,7 +142,9 @@ export function LessonRoomClient({
           <div className="mt-5 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-3xl">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="chip text-white" style={{ backgroundColor: track.color }}>{track.icon} الجزيرة {track.number} · {track.title}</span>
+                <span className="chip text-white" style={{ backgroundColor: track.color }}>
+                  <TrackIcon trackNumber={track.number} size={14} /> الجزيرة {track.number} · {track.title}
+                </span>
                 <span className="chip bg-white text-ink-600 shadow-card"><Clock size={13} /> {lesson.duration} دقيقة</span>
                 {(lesson.ages ?? []).map((a) => (
                   <span key={a} className="chip bg-white text-ink-600 shadow-card"><Users size={13} /> {a} سنة</span>
@@ -188,11 +190,13 @@ export function LessonRoomClient({
         <div className="min-w-0 space-y-6">
           {/* Hook */}
           {lesson.hook && (
-            <motion.section initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="relative overflow-hidden rounded-[2rem] bg-ink-950 p-8 text-white shadow-soft md:p-10">
+            <motion.section initial={{ opacity: 1, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45 }} className="relative overflow-hidden rounded-[2rem] bg-ink-950 p-8 text-white shadow-soft md:p-10">
               <div className="absolute -left-16 -top-16 h-56 w-56 rounded-full bg-brand-500/30 blur-3xl" aria-hidden />
               <Quote size={44} className="relative text-spark-400/80" />
               <p className="relative mt-4 text-balance text-[19px] font-bold leading-[2.1] text-white md:text-[22px]">{lesson.hook}</p>
-              <p className="relative mt-5 text-[13px] font-black tracking-wide text-brand-300">🌟 افتتاحية الحصة</p>
+              <p className="relative mt-5 inline-flex items-center gap-1.5 text-[13px] font-black tracking-wide text-brand-300">
+                <Sparkles size={15} /> افتتاحية الحصة
+              </p>
             </motion.section>
           )}
 
@@ -248,7 +252,7 @@ export function LessonRoomClient({
             <div className="flex items-start gap-4 rounded-[2rem] border-2 border-spark-300/70 bg-spark-50 p-7 md:p-8">
               <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-spark-400 text-ink-950"><AlertTriangle size={24} /></span>
               <div>
-                <p className="text-[15px] font-black text-spark-700">⚠️ المفهوم الخاطئ الشائع — انتبه له</p>
+                <p className="text-[15px] font-black text-spark-700">المفهوم الخاطئ الشائع — انتبه له</p>
                 <p className="mt-2 text-[15px] font-semibold leading-[2.05] text-ink-800">{lesson.misconception}</p>
                 {lesson.keyIdea && (
                   <p className="mt-3 rounded-2xl bg-white/80 p-4 text-[14.5px] font-bold leading-8 text-brand-800 ring-1 ring-brand-100">
@@ -266,7 +270,7 @@ export function LessonRoomClient({
               <div className="flex items-start gap-4">
                 <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-mint-500 text-white"><FlaskConical size={24} /></span>
                 <div className="flex-1">
-                  <p className="text-[15px] font-black text-mint-700">🎯 التجربة والنشاط العملي</p>
+                  <p className="text-[15px] font-black text-mint-700">التجربة والنشاط العملي</p>
                   <p className="mt-2 text-[15.5px] font-semibold leading-[2.05] text-ink-800">{lesson.activity}</p>
                   <button
                     type="button"
@@ -463,7 +467,9 @@ export function LessonRoomClient({
             <div className="bg-grid-dark absolute inset-0 opacity-30" aria-hidden />
             <div className="relative flex items-center justify-between gap-4 border-b border-white/10 px-5 py-4 sm:px-10">
               <div className="min-w-0">
-                <p className="truncate text-[13px] font-black text-spark-300">{track.icon} {track.title} — الحصة {track.number}.{lesson.order}</p>
+                <p className="flex items-center gap-2 truncate text-[13px] font-black text-spark-300">
+                  <TrackIcon trackNumber={track.number} size={15} /> {track.title} — الحصة {track.number}.{lesson.order}
+                </p>
                 <p className="truncate text-[15px] font-bold text-white/90">{lesson.title}</p>
               </div>
               <button type="button" onClick={() => setPresent(false)} className="btn-ghost-light btn-icon !h-11 !w-11" aria-label="إغلاق العرض"><X size={20} /></button>

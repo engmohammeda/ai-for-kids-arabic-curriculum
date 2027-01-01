@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
-import { Lock, ArrowRight, MessageCircle } from "lucide-react";
+import { Lock, ArrowRight, MessageCircle, Phone } from "lucide-react";
 import { db } from "@/db";
 import { lessonProgress } from "@/db/schema";
 import { getSession, getCurriculum, sanitizeLessonForRole } from "@/lib/content";
@@ -46,12 +46,27 @@ export default async function LessonRoomPage({ params }: { params: Promise<{ les
           <p className="mt-3 text-[15px] leading-8 text-ink-500">
             سيفتح لك المدرب {BRAND.trainer} هذه الحصة عندما تصل إليها في خطتك الدراسية خطوة بخطوة.
           </p>
-          <div className="mt-7 flex flex-wrap justify-center gap-3">
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
             <Link href="/classroom" className="btn-primary">
               <ArrowRight size={17} /> العودة لحصصي المفتوحة
             </Link>
-            <a href={BRAND.whatsappUrl} target="_blank" rel="noopener noreferrer" className="btn bg-mint-600 text-white hover:bg-mint-500">
-              <MessageCircle size={17} /> تواصل مع المدرب
+            <a
+              href={BRAND.whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="تواصل عبر واتساب"
+              title="تواصل عبر واتساب"
+              className="grid h-11 w-11 place-items-center rounded-xl bg-mint-600 text-white transition-colors hover:bg-mint-700"
+            >
+              <MessageCircle size={20} />
+            </a>
+            <a
+              href={BRAND.telUrl}
+              aria-label="اتصال مباشر"
+              title="اتصال مباشر"
+              className="grid h-11 w-11 place-items-center rounded-xl border border-ink-300 bg-white text-ink-900 transition-colors hover:border-ink-900"
+            >
+              <Phone size={19} />
             </a>
           </div>
         </div>

@@ -2,14 +2,15 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import crypto from "node:crypto";
 import { desc, eq, sql } from "drizzle-orm";
-import { db } from "@/db";
+import { db, isDatabaseConfigured } from "@/db";
 import { learners, lessonProgress, quizAttempts, leads, reviews } from "@/db/schema";
 import { TEACHER_COOKIE, LEARNER_COOKIE } from "@/lib/core";
 import {
   checkTeacherPassword,
   createTeacherToken,
   verifyTeacherToken,
-  teacherCookieOptions,
+  getSessionCookieOptions,
+  getDeleteCookieOptions,
   hashPassword,
 } from "@/lib/auth";
 
@@ -19,7 +20,7 @@ async function isAuthed(): Promise<boolean> {
 }
 
 export async function GET() {
-  if (!(await isAuthed())) return NextResponse.json({ authed: false });
+  if (!(await isAuthed())) return NextResponse.json({ authed: false, dbConnected: isDatabaseConfigured });
 
   const [learnerRows, progressRows, attemptRows, leadRows, reviewRows, counts] = await Promise.all([
     db.select().from(learners).orderBy(desc(learners.createdAt)).limit(100),
@@ -82,6 +83,7 @@ export async function GET() {
 
   return NextResponse.json({
     authed: true,
+    dbConnected: isDatabaseConfigured,
     stats: {
       learners: counts[0][0]?.c ?? 0,
       completions: counts[1][0]?.c ?? 0,
@@ -104,15 +106,15 @@ export async function POST(request: Request) {
     if (!checkTeacherPassword(String(body.password ?? ""))) {
       return NextResponse.json({ error: "كلمة المرور غير صحيحة" }, { status: 401 });
     }
-    const response = NextResponse.json({ authed: true });
-    response.cookies.delete(LEARNER_COOKIE);
-    response.cookies.set(TEACHER_COOKIE, createTeacherToken(), teacherCookieOptions);
+    const response = NextResponse.json({ authed: true, dbConnected: isDatabaseConfigured });
+    response.cookies.set(LEARNER_COOKIE, "", getDeleteCookieOptions(request));
+    response.cookies.set(TEACHER_COOKIE, createTeacherToken(), getSessionCookieOptions(request));
     return response;
   }
 
   if (body.action === "logout") {
     const response = NextResponse.json({ ok: true });
-    response.cookies.delete(TEACHER_COOKIE);
+    response.cookies.set(TEACHER_COOKIE, "", getDeleteCookieOptions(request));
     return response;
   }
 
@@ -152,6 +154,9 @@ export async function POST(request: Request) {
       })
       .returning({ id: learners.id, name: learners.name, username: learners.username });
 
+    if (!created) {
+      return NextResponse.json({ error: "Service temporarily unavailable (database offline)" }, { status: 503 });
+    }
     return NextResponse.json({ ok: true, student: created }, { status: 201 });
   }
 

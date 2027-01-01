@@ -7,7 +7,7 @@ import { getSession, getCurriculum } from "@/lib/content";
 import { db } from "@/db";
 import { quizAttempts } from "@/db/schema";
 import { desc, eq } from "drizzle-orm";
-import { ProgressRing, Reveal } from "@/components/ui";
+import { ProgressRing, Reveal, TrackIcon } from "@/components/ui";
 import { BRAND } from "@/lib/core";
 
 export const dynamic = "force-dynamic";
@@ -96,8 +96,8 @@ export default async function QuizHubPage() {
                   <article className="card card-hover group relative flex h-full flex-col overflow-hidden p-7 sm:p-8">
                     <span className="absolute -left-10 -top-10 h-36 w-36 rounded-full opacity-15 blur-2xl transition-opacity group-hover:opacity-30" style={{ backgroundColor: meta?.color ?? "#6c52ff" }} aria-hidden />
                     <div className="flex items-start justify-between gap-4">
-                      <span className="grid h-16 w-16 shrink-0 place-items-center rounded-[1.4rem] text-3xl text-white shadow-card" style={{ backgroundColor: meta?.color ?? "#6c52ff" }}>
-                        {meta?.icon ?? "🧠"}
+                      <span className="grid h-16 w-16 shrink-0 place-items-center rounded-[1.4rem] text-white shadow-card" style={{ backgroundColor: meta?.color ?? "#6c52ff" }}>
+                        <TrackIcon trackNumber={meta?.number} trackId={quiz.trackId} size={30} />
                       </span>
                       {bestPct !== undefined ? (
                         <ProgressRing value={bestPct} size={66} stroke={7} barClassName={passed ? "text-mint-500" : "text-spark-500"}>

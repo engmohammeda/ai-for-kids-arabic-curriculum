@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { eq } from "drizzle-orm";
-import { db } from "@/db";
+import { db, isDatabaseConfigured } from "@/db";
 import { learners } from "@/db/schema";
 import { LEARNER_COOKIE, TEACHER_COOKIE } from "@/lib/core";
-import { verifyPassword } from "@/lib/auth";
+import { verifyPassword, getSessionCookieOptions, getDeleteCookieOptions } from "@/lib/auth";
 
 function publicLearner(row: typeof learners.$inferSelect) {
   return {
@@ -24,6 +24,7 @@ async function tokenFromCookie(): Promise<string | undefined> {
 }
 
 export async function GET() {
+  if (!isDatabaseConfigured) return NextResponse.json({ learner: null });
   const token = await tokenFromCookie();
   if (!token) return NextResponse.json({ learner: null });
   const rows = await db.select().from(learners).where(eq(learners.token, token)).limit(1);
@@ -32,6 +33,13 @@ export async function GET() {
 
 /** Student login via username + password created by the trainer (محمد البخيتي). */
 export async function POST(request: Request) {
+  if (!isDatabaseConfigured) {
+    return NextResponse.json(
+      { error: "قاعدة بيانات الطلاب غير متصلة حاليًا. اربط DATABASE_URL لتفعيل دخول وحفظ بيانات الطلاب." },
+      { status: 503 },
+    );
+  }
+
   let body: { username?: string; password?: string };
   try {
     body = await request.json();
@@ -40,7 +48,7 @@ export async function POST(request: Request) {
   }
 
   const username = String(body.username ?? "").trim().toLowerCase();
-  const password = String(body.password ?? "");
+  const password = String(body.password ?? "").trim();
   if (!username || !password) {
     return NextResponse.json({ error: "أدخل اسم المستخدم وكلمة المرور" }, { status: 400 });
   }
@@ -52,19 +60,13 @@ export async function POST(request: Request) {
   }
 
   const response = NextResponse.json({ learner: publicLearner(student) });
-  response.cookies.delete(TEACHER_COOKIE);
-  response.cookies.set(LEARNER_COOKIE, student.token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: 60 * 60 * 24 * 30,
-  });
+  response.cookies.set(TEACHER_COOKIE, "", getDeleteCookieOptions(request));
+  response.cookies.set(LEARNER_COOKIE, student.token, getSessionCookieOptions(request));
   return response;
 }
 
-export async function DELETE() {
+export async function DELETE(request: Request) {
   const response = NextResponse.json({ ok: true });
-  response.cookies.delete(LEARNER_COOKIE);
+  response.cookies.set(LEARNER_COOKIE, "", getDeleteCookieOptions(request));
   return response;
 }

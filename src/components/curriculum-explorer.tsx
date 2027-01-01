@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { Search, Clock, Star, ArrowLeft, BookOpen, SlidersHorizontal, X, Crown } from "lucide-react";
 import curriculumJson from "@/data/curriculum.json";
+import { TrackIcon } from "@/components/ui";
 import { cn } from "@/lib/core";
 
 type CLesson = {
@@ -27,7 +28,7 @@ const lessons = curriculumJson.lessons as unknown as CLesson[];
 
 const AGE_FILTERS = [
   { id: "all", label: "كل الأعمار" },
-  { id: "11", label: "⭐ مناسب لعمر 11" },
+  { id: "11", label: "مناسب لعمر 11" },
   { id: "6-9", label: "6–9 سنوات" },
   { id: "10-13", label: "10–13 سنة" },
 ];
@@ -99,7 +100,7 @@ export function CurriculumExplorerClient() {
               </FilterPill>
               {tracks.map((t) => (
                 <FilterPill key={t.id} active={trackId === t.id} onClick={() => setTrackId(t.id)} color={t.color}>
-                  <span>{t.icon}</span> {t.title}
+                  <TrackIcon trackNumber={t.number} size={15} /> {t.title}
                 </FilterPill>
               ))}
             </div>
@@ -140,8 +141,8 @@ export function CurriculumExplorerClient() {
             return (
               <div key={track.id}>
                 <div className="mb-6 flex items-center gap-4">
-                  <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl text-2xl text-white shadow-card" style={{ backgroundColor: track.color }}>
-                    {track.icon}
+                  <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl text-white shadow-card" style={{ backgroundColor: track.color }}>
+                    <TrackIcon trackNumber={track.number} size={26} />
                   </span>
                   <div>
                     <h2 className="text-2xl font-bold text-ink-950">{track.number}. {track.title}</h2>
@@ -152,10 +153,10 @@ export function CurriculumExplorerClient() {
                   {trackLessons.map((lesson, i) => (
                     <motion.div
                       key={lesson.id}
-                      initial={{ opacity: 0, y: 18 }}
+                      initial={{ opacity: 1, y: 12 }}
                       whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true, margin: "-40px" }}
-                      transition={{ duration: 0.5, delay: Math.min(i * 0.04, 0.3) }}
+                      viewport={{ once: true, amount: 0 }}
+                      transition={{ duration: 0.4, delay: Math.min(i * 0.03, 0.2) }}
                     >
                       <Link href={`/classroom/${lesson.id}`} className="card card-hover group flex h-full flex-col p-6">
                         <div className="flex items-center justify-between gap-2">

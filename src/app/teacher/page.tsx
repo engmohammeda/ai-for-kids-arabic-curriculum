@@ -5,7 +5,7 @@ import Link from "next/link";
 import {
   Lock, Loader2, Users, CheckCircle2, ClipboardCheck, Inbox, Star, LogOut,
   ExternalLink, Check, RefreshCw, GraduationCap, Phone, Mail, CalendarClock,
-  Plus, Unlock, BookOpen, KeyRound, Trash2, Crown, MessageCircle, SlidersHorizontal,
+  Plus, Unlock, BookOpen, KeyRound, Trash2, Crown, MessageCircle, SlidersHorizontal, Eye, EyeOff,
 } from "lucide-react";
 import { cn, timeAgoAr, formatDateAr, AVATARS, BRAND } from "@/lib/core";
 import { Stars, Modal } from "@/components/ui";
@@ -34,6 +34,7 @@ export default function TeacherPage() {
   const [data, setData] = React.useState<Overview | null>(null);
   const [checking, setChecking] = React.useState(true);
   const [password, setPassword] = React.useState("");
+  const [showPassword, setShowPassword] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState("");
   const [tab, setTab] = React.useState("students");
@@ -59,7 +60,7 @@ export default function TeacherPage() {
 
   const refresh = React.useCallback(async () => {
     try {
-      const res = await fetch("/api/teacher", { cache: "no-store" });
+      const res = await fetch("/api/teacher", { cache: "no-store", credentials: "same-origin" });
       const json = await res.json();
       setData(json.authed ? json : null);
     } finally {
@@ -79,6 +80,7 @@ export default function TeacherPage() {
     const res = await fetch("/api/teacher", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
       body: JSON.stringify({ action: "login", password }),
     });
     const json = await res.json().catch(() => ({}));
@@ -87,7 +89,7 @@ export default function TeacherPage() {
       setPassword("");
       setLearner(null);
       setRole("teacher");
-      await refresh();
+      window.location.assign("/teacher");
     } else {
       setError(json.error ?? "تعذر تسجيل الدخول");
     }
@@ -97,10 +99,12 @@ export default function TeacherPage() {
     await fetch("/api/teacher", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
       body: JSON.stringify({ action: "logout" }),
     });
     setRole("visitor");
     setData(null);
+    window.location.assign("/");
   }
 
   async function act(action: string, extra: Record<string, unknown>) {
@@ -205,13 +209,14 @@ export default function TeacherPage() {
 
   async function doDeleteStudent() {
     if (!activeStu) return;
-    if (!window.confirm(`هل أنت متأكد من حذف حساب الطالب «${activeStu.name}»؟`)) return;
     setSavingStu(true);
     const { ok } = await act("delete-student", { learnerId: activeStu.id });
     setSavingStu(false);
     if (ok) {
       setActiveStu(null);
       toast("تم حذف حساب الطالب", "info");
+    } else {
+      toast("تعذر حذف حساب الطالب", "error");
     }
   }
 
@@ -225,34 +230,43 @@ export default function TeacherPage() {
 
   if (!data) {
     return (
-      <div className="bg-mesh relative flex min-h-[85vh] items-center justify-center overflow-hidden px-5 py-16">
-        <div className="bg-grid-light absolute inset-0 opacity-60 [mask-image:radial-gradient(60%_60%_at_50%_40%,#000,transparent)]" aria-hidden />
-        <form onSubmit={login} className="card relative w-full max-w-md p-9 shadow-soft">
-          <span className="mx-auto grid h-16 w-16 place-items-center rounded-[1.4rem] bg-ink-950 text-spark-300 shadow-card">
-            <Crown size={28} />
-          </span>
-          <h1 className="mt-5 text-center text-2xl font-bold text-ink-950">حساب المدرب {BRAND.trainer}</h1>
-          <p className="mt-2 text-center text-[13.5px] font-semibold leading-7 text-ink-500">
-            هذه المنطقة خاصة بالمدرب الوحيد للمنصة: إدارة الطلاب، فتح الحصص، متابعة التقدّم اليومي، واستعراض السكربتات والمواعيد.
+      <div className="flex min-h-[82vh] items-center justify-center bg-paper px-5 py-16">
+        <form onSubmit={login} className="w-full max-w-md rounded-2xl border border-ink-200 bg-white p-8 sm:p-9">
+          <div className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-ink-950 text-white">
+            <Crown size={22} />
+          </div>
+          <h1 className="mt-5 text-center font-display text-2xl font-bold text-ink-950">حساب المدرب {BRAND.trainer}</h1>
+          <p className="mt-2 text-center text-[13.5px] leading-7 text-ink-500">
+            هذه المنطقة خاصة بالمدرب والمطوّر الوحيد للمنصة: إدارة الطلاب، فتح الحصص، متابعة التقدّم اليومي، وتنسيق المواعيد.
           </p>
           <div className="mt-7">
             <label className="label-field" htmlFor="teacher-pass">كلمة مرور المدرب</label>
-            <input
-              id="teacher-pass"
-              type="password"
-              required
-              className="input-field"
-              placeholder="أدخل كلمة المرور الخاصة بك"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
+            <div className="relative">
+              <input
+                id="teacher-pass"
+                type={showPassword ? "text" : "password"}
+                required
+                className="input-field pe-11"
+                placeholder="أدخل كلمة المرور الخاصة بك"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
+                className="absolute inset-y-0 left-3 grid place-items-center text-ink-400 hover:text-ink-700"
+              >
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
           </div>
-          {error && <p className="mt-3 rounded-2xl bg-red-50 px-4 py-3 text-[13px] font-bold text-red-600">{error}</p>}
-          <button type="submit" disabled={busy} className="btn-primary btn-lg mt-6 w-full">
-            {busy ? <Loader2 size={19} className="animate-spin" /> : <Lock size={18} />}
+          {error && <p className="mt-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[13px] font-semibold text-red-700">{error}</p>}
+          <button type="submit" disabled={busy} className="btn-dark btn-lg mt-6 w-full">
+            {busy ? <Loader2 size={18} className="animate-spin" /> : <Lock size={17} />}
             دخول آمن
           </button>
-          <div className="mt-5 flex items-center justify-between text-[13px] font-black">
+          <div className="mt-5 flex items-center justify-between border-t border-ink-200 pt-4 text-[13px] font-semibold">
             <Link href="/login" className="text-brand-700 hover:underline">بوابة دخول الطلاب</Link>
             <Link href="/" className="text-ink-500 hover:text-ink-900">العودة للرئيسية</Link>
           </div>
@@ -284,15 +298,20 @@ export default function TeacherPage() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Link href="/curriculum" className="btn-primary btn-sm"><BookOpen size={16} /> المنهج والسكربتات (50)</Link>
-            <button type="button" onClick={() => setCreateOpen(true)} className="btn-spark btn-sm"><Plus size={16} /> إضافة طالب</button>
+            <button type="button" onClick={() => setCreateOpen(true)} className="btn-dark btn-sm"><Plus size={16} /> إضافة طالب</button>
             <button type="button" onClick={refresh} className="btn-icon !h-9 !w-9" aria-label="تحديث"><RefreshCw size={16} /></button>
             <Link href="/" className="btn-outline btn-sm"><ExternalLink size={15} /> الصفحة العامة</Link>
-            <button type="button" onClick={logout} className="btn btn-sm border-2 border-red-200 bg-white text-red-600 hover:bg-red-50"><LogOut size={15} /> خروج</button>
+            <button type="button" onClick={logout} className="btn btn-sm border border-red-200 bg-white text-red-600 hover:bg-red-50"><LogOut size={15} /> خروج</button>
           </div>
         </div>
       </div>
 
       <div className="container-x py-8">
+        {data.dbConnected === false && (
+          <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-5 py-4 text-[13.5px] leading-7 text-amber-900">
+            <strong>ملاحظة:</strong> يمكنك الآن تصفح المنهج الكامل (50 حصة) ودليل الإلقاء والخطة والاختبارات بحرية. لحفظ حسابات الطلاب وطلبات المواعيد بشكل دائم، أضف متغير <code>DATABASE_URL</code> (PostgreSQL) في إعدادات الاستضافة.
+          </div>
+        )}
         {/* KPIs */}
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
           {kpis.map((k) => (
@@ -381,7 +400,7 @@ export default function TeacherPage() {
                   return (
                     <article key={l.id} className="card flex flex-col p-6">
                       <div className="flex items-center gap-4">
-                        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-brand-50 text-3xl">{l.avatar ?? "🚀"}</span>
+                        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-700"><GraduationCap size={26} /></span>
                         <div className="min-w-0 flex-1">
                           <h3 className="truncate text-[17px] font-black text-ink-950">{l.name}</h3>
                           <p className="text-[12px] font-bold text-ink-400">
@@ -401,8 +420,9 @@ export default function TeacherPage() {
                         </div>
                       </div>
                       {l.teacherNotes && (
-                        <p className="mt-3 line-clamp-2 rounded-xl bg-spark-50 px-3 py-2 text-[12px] font-semibold text-spark-700">
-                          📝 {l.teacherNotes}
+                        <p className="mt-3 flex items-start gap-2 line-clamp-2 rounded-xl bg-spark-50 px-3 py-2 text-[12px] font-semibold text-spark-700">
+                          <BookOpen size={14} className="mt-0.5 shrink-0" />
+                          <span className="line-clamp-2">{l.teacherNotes}</span>
                         </p>
                       )}
                       <div className="mt-4 grid grid-cols-3 gap-2 text-center">

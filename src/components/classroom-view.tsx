@@ -5,9 +5,9 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   Rocket, Check, ArrowLeft, Clock, Star, Trophy, BookOpen,
-  ClipboardCheck, Target, Crown, Lock, MessageCircle, LayoutDashboard,
+  ClipboardCheck, Target, Crown, Lock, MessageCircle, Phone, LayoutDashboard, GraduationCap, Sparkles,
 } from "lucide-react";
-import { ProgressRing } from "@/components/ui";
+import { ProgressRing, TrackIcon } from "@/components/ui";
 import { BRAND, cn, type UserRole } from "@/lib/core";
 import type { Track, Lesson, LearnerBrief } from "@/lib/content";
 
@@ -62,11 +62,11 @@ export function ClassroomView({
               </div>
             ) : (
               <div className="flex items-center gap-5">
-                <span className="grid h-20 w-20 shrink-0 place-items-center rounded-[1.6rem] border-4 border-white/15 bg-white/10 text-4xl shadow-soft backdrop-blur">
-                  {learner?.avatar ?? "🚀"}
+                <span className="grid h-20 w-20 shrink-0 place-items-center rounded-[1.6rem] border-4 border-white/15 bg-white/10 text-spark-300 shadow-soft backdrop-blur">
+                  <GraduationCap size={36} />
                 </span>
                 <div>
-                  <p className="text-[13px] font-black text-spark-300">مرحبًا يا بطل 👋</p>
+                  <p className="inline-flex items-center gap-1.5 text-[13px] font-black text-spark-300"><Sparkles size={14} /> مرحبًا يا بطل</p>
                   <h1 className="mt-1 text-3xl font-bold text-white sm:text-4xl">{learner?.name}</h1>
                   <p className="mt-1.5 flex flex-wrap items-center gap-2 text-[13.5px] font-bold text-ink-200/80">
                     {learner?.age ? <span className="chip-dark"><Star size={13} className="fill-spark-400 text-spark-400" /> {learner.age} سنوات</span> : null}
@@ -99,7 +99,7 @@ export function ClassroomView({
 
           {/* Next lesson CTA */}
           {nextLesson && (
-            <motion.div initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }} className="mt-10">
+            <motion.div initial={{ opacity: 1, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="mt-10">
               <Link href={`/classroom/${nextLesson.id}`} className="group flex flex-col items-start justify-between gap-5 rounded-[2rem] border border-white/10 bg-white/[0.08] p-7 backdrop-blur-xl transition-all hover:bg-white/[0.12] md:flex-row md:items-center md:p-8">
                 <div className="flex items-center gap-5">
                   <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-spark-400 text-ink-950 shadow-glow-spark">
@@ -133,9 +133,26 @@ export function ClassroomView({
             <p className="mt-3 text-[15px] leading-8 text-ink-500">
               في نظامنا لا تظهر كل الحصص دفعة واحدة، بل يفتحها لك المدرب {BRAND.trainer} خطوة بخطوة مع تقدّمك في كل جلسة.
             </p>
-            <a href={BRAND.whatsappUrl} target="_blank" rel="noopener noreferrer" className="btn bg-mint-600 text-white hover:bg-mint-500 mt-6">
-              <MessageCircle size={18} /> تواصل مع المدرب واتساب
-            </a>
+            <div className="mt-6 flex items-center justify-center gap-2.5">
+              <a
+                href={BRAND.whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="تواصل عبر واتساب"
+                title="تواصل عبر واتساب"
+                className="grid h-11 w-11 place-items-center rounded-xl bg-mint-600 text-white transition-colors hover:bg-mint-700"
+              >
+                <MessageCircle size={20} />
+              </a>
+              <a
+                href={BRAND.telUrl}
+                aria-label="اتصال مباشر"
+                title="اتصال مباشر"
+                className="grid h-11 w-11 place-items-center rounded-xl border border-ink-300 bg-white text-ink-900 transition-colors hover:border-ink-900"
+              >
+                <Phone size={19} />
+              </a>
+            </div>
           </div>
         ) : (
           <>
@@ -162,7 +179,9 @@ export function ClassroomView({
                 return (
                   <div key={track.id} className="card overflow-hidden">
                     <div className="flex items-center gap-4 p-6 pb-5" style={{ background: `linear-gradient(120deg, ${track.color}14, transparent 65%)` }}>
-                      <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl text-2xl text-white shadow-card" style={{ backgroundColor: track.color }}>{track.icon}</span>
+                      <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl text-white shadow-card" style={{ backgroundColor: track.color }}>
+                        <TrackIcon trackNumber={track.number} size={26} />
+                      </span>
                       <div className="min-w-0 flex-1">
                         <h3 className="truncate text-[18px] font-extrabold text-ink-950">{track.number}. {track.title}</h3>
                         <p className="text-[12.5px] font-bold text-ink-400">{track.subtitle}</p>

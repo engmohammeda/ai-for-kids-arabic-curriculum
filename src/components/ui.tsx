@@ -2,8 +2,26 @@
 
 import * as React from "react";
 import { motion, AnimatePresence, useInView } from "framer-motion";
-import { Check, Copy, ChevronDown, Star, X } from "lucide-react";
+import { Check, Copy, ChevronDown, Star, X, BrainCircuit, MessageSquareText, Rocket, Palette } from "lucide-react";
 import { cn } from "@/lib/core";
+
+export function TrackIcon({
+  trackId,
+  trackNumber,
+  size = 24,
+  className,
+}: {
+  trackId?: string;
+  trackNumber?: number;
+  size?: number;
+  className?: string;
+}) {
+  const key = trackNumber ?? Number((trackId ?? "").replace(/\D/g, ""));
+  if (key === 1) return <BrainCircuit size={size} strokeWidth={2.2} className={className} />;
+  if (key === 2) return <MessageSquareText size={size} strokeWidth={2.2} className={className} />;
+  if (key === 3) return <Rocket size={size} strokeWidth={2.2} className={cn("-scale-x-100", className)} />;
+  return <Palette size={size} strokeWidth={2.2} className={className} />;
+}
 
 /* --------------------------------- Reveal --------------------------------- */
 
@@ -11,7 +29,7 @@ export function Reveal({
   children,
   className,
   delay = 0,
-  y = 26,
+  y = 14,
   once = true,
 }: {
   children: React.ReactNode;
@@ -23,10 +41,10 @@ export function Reveal({
   return (
     <motion.div
       className={className}
-      initial={{ opacity: 0, y }}
+      initial={{ opacity: 1, y }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once, margin: "-70px" }}
-      transition={{ duration: 0.7, delay, ease: [0.22, 1, 0.36, 1] }}
+      viewport={{ once, amount: 0 }}
+      transition={{ duration: 0.55, delay, ease: [0.22, 1, 0.36, 1] }}
     >
       {children}
     </motion.div>
@@ -39,8 +57,8 @@ export function Stagger({ children, className, delay = 0 }: { children: React.Re
       className={className}
       initial="hidden"
       whileInView="show"
-      viewport={{ once: true, margin: "-60px" }}
-      variants={{ hidden: {}, show: { transition: { staggerChildren: 0.08, delayChildren: delay } } }}
+      viewport={{ once: true, amount: 0 }}
+      variants={{ hidden: {}, show: { transition: { staggerChildren: 0.06, delayChildren: delay } } }}
     >
       {children}
     </motion.div>
@@ -52,8 +70,8 @@ export function StaggerItem({ children, className }: { children: React.ReactNode
     <motion.div
       className={className}
       variants={{
-        hidden: { opacity: 0, y: 24, scale: 0.98 },
-        show: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] } },
+        hidden: { opacity: 1, y: 14, scale: 0.99 },
+        show: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] } },
       }}
     >
       {children}
@@ -85,10 +103,10 @@ export function SectionHeading({
           <span className={dark ? "eyebrow-dark" : "eyebrow"}>{eyebrow}</span>
         </Reveal>
       )}
-      <Reveal delay={0.08}>
+      <Reveal delay={0.05}>
         <h2
           className={cn(
-            "mt-4 text-balance text-3xl font-bold leading-[1.25] sm:text-4xl md:text-[2.75rem] md:leading-[1.2]",
+            "mt-3 text-balance text-3xl font-bold leading-[1.24] tracking-tight sm:text-4xl md:text-[2.6rem] md:leading-[1.2]",
             dark ? "text-white" : "text-ink-950",
           )}
         >
@@ -96,8 +114,8 @@ export function SectionHeading({
         </h2>
       </Reveal>
       {description && (
-        <Reveal delay={0.16}>
-          <p className={cn("mt-5 text-pretty text-base leading-8 sm:text-lg", dark ? "text-ink-200/90" : "text-ink-500")}>
+        <Reveal delay={0.1}>
+          <p className={cn("mt-4 text-pretty text-[15.5px] leading-8 sm:text-[16.5px]", dark ? "text-ink-300" : "text-ink-600")}>
             {description}
           </p>
         </Reveal>
@@ -142,10 +160,10 @@ export function ProgressRing({
           className={barClassName}
           stroke="currentColor"
           strokeDasharray={circumference}
-          initial={{ strokeDashoffset: circumference }}
-          whileInView={{ strokeDashoffset: circumference - (clamped / 100) * circumference }}
-          viewport={{ once: true }}
-          transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
+          strokeDashoffset={circumference - (clamped / 100) * circumference}
+          initial={false}
+          animate={{ strokeDashoffset: circumference - (clamped / 100) * circumference }}
+          transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
         />
       </svg>
       <div className="absolute inset-0 grid place-items-center">{children}</div>
@@ -203,20 +221,27 @@ export function CopyButton({ text, className, label, copiedLabel = "تم الن�
 export function Accordion({ items, className }: { items: { q: string; a: React.ReactNode }[]; className?: string }) {
   const [open, setOpen] = React.useState<number | null>(0);
   return (
-    <div className={cn("space-y-3", className)}>
+    <div className={cn("divide-y divide-ink-200 border-y border-ink-200", className)}>
       {items.map((item, i) => {
         const isOpen = open === i;
         return (
-          <div key={i} className={cn("card overflow-hidden transition-colors", isOpen && "border-brand-200 ring-2 ring-brand-100")}>
+          <div key={i}>
             <button
               type="button"
               onClick={() => setOpen(isOpen ? null : i)}
-              className="flex w-full items-center justify-between gap-4 px-6 py-5 text-start"
+              className="flex w-full items-center justify-between gap-6 py-6 text-start transition-colors hover:text-brand-700"
               aria-expanded={isOpen}
             >
-              <span className="text-[16px] font-extrabold text-ink-950 sm:text-lg">{item.q}</span>
-              <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-full transition-all duration-300", isOpen ? "rotate-180 bg-brand-600 text-white" : "bg-brand-50 text-brand-700")}>
-                <ChevronDown size={18} />
+              <span className="text-[16.5px] font-bold leading-snug text-ink-950 sm:text-[18px]">{item.q}</span>
+              <span
+                className={cn(
+                  "grid h-8 w-8 shrink-0 place-items-center rounded-lg border transition-all duration-200",
+                  isOpen
+                    ? "rotate-180 border-brand-700 bg-brand-700 text-white"
+                    : "border-ink-200 bg-white text-ink-600",
+                )}
+              >
+                <ChevronDown size={16} />
               </span>
             </button>
             <AnimatePresence initial={false}>
@@ -225,9 +250,9 @@ export function Accordion({ items, className }: { items: { q: string; a: React.R
                   initial={{ height: 0, opacity: 0 }}
                   animate={{ height: "auto", opacity: 1 }}
                   exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
                 >
-                  <div className="px-6 pb-6 text-[15px] leading-8 text-ink-500">{item.a}</div>
+                  <div className="pb-6 pl-8 text-[15px] leading-8 text-ink-600">{item.a}</div>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -299,10 +324,10 @@ export function Modal({
 
 /* --------------------------------- CountUp --------------------------------- */
 
-export function CountUp({ to, suffix = "", duration = 1.8, className }: { to: number; suffix?: string; duration?: number; className?: string }) {
+export function CountUp({ to, suffix = "", duration = 1.4, className }: { to: number; suffix?: string; duration?: number; className?: string }) {
   const ref = React.useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true, margin: "-40px" });
-  const [value, setValue] = React.useState(0);
+  const inView = useInView(ref, { once: true, amount: 0 });
+  const [value, setValue] = React.useState(to);
 
   React.useEffect(() => {
     if (!inView) return;

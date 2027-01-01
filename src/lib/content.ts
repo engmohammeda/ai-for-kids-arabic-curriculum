@@ -85,7 +85,7 @@ export type SessionInfo =
 
 const staticTracks: Track[] = (curriculumJson.tracks as unknown as Track[]).map((t) => ({
   ...t,
-  image: `/images/track-${t.number}.png`,
+  image: `/images/track-${t.number}.jpg`,
 }));
 
 const staticLessons: Lesson[] = curriculumJson.lessons as unknown as Lesson[];
@@ -206,7 +206,7 @@ export async function getCurriculum(): Promise<{ tracks: Track[]; lessons: Lesso
         description: t.description ?? "",
         objectives: (t.objectives as string[] | null) ?? [],
         capstone: t.capstone ?? "",
-        image: t.image ?? `/images/track-${t.number}.png`,
+        image: t.image ?? `/images/track-${t.number}.jpg`,
         lessonIds: trackLessons.map((l) => l.id),
       };
     });
