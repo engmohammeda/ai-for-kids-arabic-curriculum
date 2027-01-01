@@ -507,57 +507,105 @@ export function LessonRoomClient({
         </aside>
       </div>
 
-      {/* Presentation mode (Teacher ONLY) */}
+      {/* Presentation mode (Teacher ONLY) — Obsidian Keynote Stage */}
       <AnimatePresence>
         {isTeacher && present && (
-          <motion.div initial={{ opacity: 1 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="fixed inset-0 z-[110] flex flex-col bg-ink-950 text-white">
-            <div className="bg-grid-dark absolute inset-0 opacity-30" aria-hidden />
-            <div className="relative flex items-center justify-between gap-4 border-b border-white/10 px-5 py-4 sm:px-10">
-              <div className="min-w-0">
-                <p className="flex items-center gap-2 truncate text-[13px] font-black text-spark-300">
-                  <TrackIcon trackNumber={track.number} size={15} /> {track.title} — الحصة {track.number}.{lesson.order}
-                  {!isEndScreen && (
-                    <span className="mr-2 rounded-lg bg-white/10 px-2 py-0.5 text-[11.5px] font-bold text-white/80">
-                      {seg + 1} / {segments.length}
-                    </span>
-                  )}
-                </p>
-                <p className="truncate text-[15px] font-bold text-white/90">{lesson.title}</p>
-              </div>
-              <button type="button" onClick={() => setPresent(false)} className="btn-ghost-light btn-icon !h-11 !w-11" aria-label="إغلاق العرض"><X size={20} /></button>
+          <motion.div
+            initial={{ opacity: 1 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-[110] flex flex-col bg-[#060913] text-white"
+          >
+            <div
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  "radial-gradient(ellipse 75% 50% at 50% 22%, rgba(37, 99, 235, 0.16), transparent 72%)",
+              }}
+              aria-hidden
+            />
+
+            {/* Razor-thin progress bar */}
+            <div className="relative h-[2px] w-full bg-white/[0.07]">
+              <div
+                className="h-full bg-gradient-to-l from-brand-400 to-white transition-all duration-300"
+                style={{
+                  width: `${Math.min(100, Math.round((Math.min(seg + 1, Math.max(1, segments.length)) / Math.max(1, segments.length)) * 100))}%`,
+                }}
+              />
             </div>
-            <div className="relative flex flex-1 items-center overflow-y-auto px-6 py-10 sm:px-16 md:px-28">
-              <AnimatePresence mode="wait">
+
+            {/* Minimal Keynote Header */}
+            <header className="relative flex items-center justify-between gap-4 border-b border-white/[0.07] px-6 py-4 sm:px-12">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="h-5 w-[2px] shrink-0 bg-brand-400" aria-hidden />
+                <div className="min-w-0">
+                  <p className="flex items-center gap-2 truncate text-[12px] font-bold tracking-wide text-ink-400">
+                    <TrackIcon trackNumber={track.number} size={13} />
+                    <span>{track.title} · الحصة {track.number}.{lesson.order}</span>
+                    {!isEndScreen && (
+                      <span className="text-brand-300 tnum">
+                        · {String(seg + 1).padStart(2, "0")} / {String(segments.length).padStart(2, "0")}
+                      </span>
+                    )}
+                  </p>
+                  <p className="truncate text-[14.5px] font-bold text-white/95">{lesson.title}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPresent(false)}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 text-ink-300 transition-colors hover:border-white/25 hover:bg-white/[0.06] hover:text-white"
+                aria-label="إغلاق العرض"
+              >
+                <X size={18} />
+              </button>
+            </header>
+
+            {/* Stage Canvas */}
+            <div className="relative flex flex-1 items-center overflow-y-auto px-6 py-10 sm:px-14 md:px-24">
+              <div className="mx-auto w-full max-w-4xl">
                 {!isEndScreen ? (
-                  <motion.p
+                  <div
                     key={seg}
-                    initial={{ opacity: 1, y: 14 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -12 }}
-                    transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                    className="mx-auto max-w-4xl text-balance text-center text-[22px] font-bold leading-[2.1] text-white md:text-[30px] md:leading-[2]"
+                    className="rounded-3xl border border-white/[0.08] bg-white/[0.025] px-7 py-10 text-center sm:px-12 sm:py-14"
                   >
-                    {segments[seg]}
-                  </motion.p>
+                    <p className="inline-flex items-center gap-2 text-[12.5px] font-bold tracking-wide text-brand-300 tnum">
+                      <span className="h-[1.5px] w-5 bg-brand-400" aria-hidden />
+                      {seg === 0
+                        ? "01 · الافتتاحية والسؤال المحفّز"
+                        : seg === segments.length - 1
+                          ? `${String(seg + 1).padStart(2, "0")} · التثبيت والختام`
+                          : seg === 1
+                            ? "02 · الفكرة الأساسية"
+                            : `${String(seg + 1).padStart(2, "0")} · التطبيق والمثال`}
+                    </p>
+                    <p className="mt-6 text-balance text-[21px] font-semibold leading-[2.05] text-white/95 sm:text-[26px] md:text-[30px] md:leading-[1.95]">
+                      {segments[seg]}
+                    </p>
+                    <div className="mt-8 flex flex-wrap items-center justify-center gap-3 border-t border-white/[0.07] pt-5 text-[12.5px] font-medium text-ink-400">
+                      <span>المدة المقترحة للحصة: {lesson.duration} دقيقة</span>
+                      {lesson.keyIdea && (
+                        <>
+                          <span aria-hidden>·</span>
+                          <span className="truncate max-w-md text-ink-300">{lesson.keyIdea}</span>
+                        </>
+                      )}
+                    </div>
+                  </div>
                 ) : (
-                  <motion.div
-                    key="presentation-ended"
-                    initial={{ opacity: 1, y: 16 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -12 }}
-                    transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                    className="mx-auto w-full max-w-2xl rounded-[2rem] border border-white/15 bg-white/[0.06] p-8 text-center shadow-2xl backdrop-blur-md sm:p-10"
-                  >
-                    <span className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-mint-500/20 text-mint-400">
-                      <CheckCircle2 size={34} />
+                  <div className="mx-auto w-full max-w-2xl rounded-3xl border border-white/[0.1] bg-white/[0.03] p-8 text-center sm:p-12">
+                    <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl border border-mint-400/30 bg-mint-500/15 text-mint-400">
+                      <CheckCircle2 size={30} />
                     </span>
-                    <p className="mt-5 text-[13px] font-black tracking-wide text-spark-300">
+                    <p className="mt-5 text-[12.5px] font-bold tracking-wide text-brand-300">
                       انتهى العرض التقديمي للحصة {track.number}.{lesson.order}
                     </p>
-                    <h2 className="mt-2 text-balance text-2xl font-bold text-white sm:text-3xl">
+                    <h2 className="mt-2 text-balance font-display text-2xl font-bold text-white sm:text-3xl">
                       {lesson.title}
                     </h2>
-                    <p className="mx-auto mt-3 max-w-lg text-[15px] leading-8 text-white/75">
+                    <p className="mx-auto mt-3 max-w-lg text-[15px] leading-8 text-ink-300">
                       يمكنك إعادة عرض هذه الحصة من البداية أو الانتقال مباشرة إلى الحصة التالية.
                     </p>
 
@@ -567,7 +615,7 @@ export function LessonRoomClient({
                         onClick={replayPresentation}
                         className="btn-ghost-light w-full sm:w-auto"
                       >
-                        <RotateCcw size={18} /> إعادة العرض
+                        <RotateCcw size={17} /> إعادة العرض
                       </button>
 
                       {next ? (
@@ -576,7 +624,7 @@ export function LessonRoomClient({
                           onClick={() => setPresent(false)}
                           className="btn-spark w-full sm:w-auto"
                         >
-                          الانتقال للحصة التالية <ArrowLeft size={18} />
+                          الانتقال للحصة التالية <ArrowLeft size={17} />
                         </Link>
                       ) : hasTrackQuiz ? (
                         <Link
@@ -584,7 +632,7 @@ export function LessonRoomClient({
                           onClick={() => setPresent(false)}
                           className="btn-spark w-full sm:w-auto"
                         >
-                          اختبار الجزيرة {track.number} <ArrowLeft size={18} />
+                          اختبار الجزيرة {track.number} <ArrowLeft size={17} />
                         </Link>
                       ) : (
                         <Link
@@ -592,56 +640,88 @@ export function LessonRoomClient({
                           onClick={() => setPresent(false)}
                           className="btn-spark w-full sm:w-auto"
                         >
-                          العودة إلى قائمة الحصص <ArrowLeft size={18} />
+                          العودة إلى قائمة الحصص <ArrowLeft size={17} />
                         </Link>
                       )}
                     </div>
 
                     {next && (
-                      <p className="mt-5 text-[13px] font-semibold text-white/65">
+                      <p className="mt-6 border-t border-white/[0.08] pt-5 text-[13px] font-medium text-ink-400">
                         الحصة التالية:{" "}
-                        <span className="font-bold text-white/95">
+                        <span className="font-semibold text-white/95">
                           {next.trackNumber && next.order ? `${next.trackNumber}.${next.order} — ` : ""}
                           {next.title}
                         </span>
                       </p>
                     )}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-            <div className="relative border-t border-white/10 px-5 py-5 sm:px-10">
-              <div className="mx-auto flex max-w-4xl items-center justify-between gap-4">
-                <button type="button" onClick={() => setSeg((s) => Math.max(0, s - 1))} disabled={seg === 0} className="btn-ghost-light btn-sm disabled:opacity-30">
-                  <ArrowRight size={17} /> السابق
-                </button>
-                <div className="flex items-center gap-2">
-                  {segments.map((_, i) => (
-                    <button key={i} type="button" aria-label={`الفقرة ${i + 1}`} onClick={() => setSeg(i)} className={cn("h-2.5 rounded-full transition-all", i === seg ? "w-8 bg-spark-400" : "w-2.5 bg-white/25 hover:bg-white/50")} />
-                  ))}
-                </div>
-                {seg < segments.length - 1 ? (
-                  <button type="button" onClick={() => setSeg((s) => Math.min(segments.length - 1, s + 1))} className="btn-spark btn-sm">
-                    التالي <ArrowLeft size={17} />
-                  </button>
-                ) : !isEndScreen ? (
-                  <button type="button" onClick={finishPresentation} className="btn-spark btn-sm">
-                    إنهاء العرض <Check size={17} strokeWidth={3} />
-                  </button>
-                ) : (
-                  <div className="flex items-center gap-2">
-                    {prev && (
-                      <Link href={`/classroom/${prev.id}`} onClick={() => setPresent(false)} className="btn-ghost-light btn-sm hidden sm:inline-flex">
-                        الحصة السابقة
-                      </Link>
-                    )}
-                    <button type="button" onClick={() => setPresent(false)} className="btn-ghost-light btn-sm">
-                      إغلاق العرض <X size={16} />
-                    </button>
                   </div>
                 )}
               </div>
             </div>
+
+            {/* Sleek Bottom Presenter Dock */}
+            <footer className="relative border-t border-white/[0.07] bg-[#060913]/90 px-6 py-4 backdrop-blur-xl sm:px-12">
+              <div className="mx-auto flex max-w-4xl items-center justify-between gap-4">
+                <button
+                  type="button"
+                  onClick={() => setSeg((s) => Math.max(0, s - 1))}
+                  disabled={seg === 0}
+                  className="inline-flex items-center gap-2 rounded-xl border border-white/15 px-4 py-2 text-[13.5px] font-semibold text-white transition-colors hover:bg-white/[0.06] disabled:opacity-30"
+                >
+                  <ArrowRight size={16} /> السابق
+                </button>
+                <div className="flex items-center gap-2">
+                  {segments.map((_, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      aria-label={`الفقرة ${i + 1}`}
+                      onClick={() => setSeg(i)}
+                      className={cn(
+                        "h-1.5 rounded-full transition-all duration-200",
+                        i === seg ? "w-7 bg-white" : "w-1.5 bg-white/25 hover:bg-white/50",
+                      )}
+                    />
+                  ))}
+                </div>
+                {seg < segments.length - 1 ? (
+                  <button
+                    type="button"
+                    onClick={() => setSeg((s) => Math.min(segments.length - 1, s + 1))}
+                    className="btn-spark btn-sm"
+                  >
+                    التالي <ArrowLeft size={16} />
+                  </button>
+                ) : !isEndScreen ? (
+                  <button
+                    type="button"
+                    onClick={finishPresentation}
+                    className="btn-spark btn-sm"
+                  >
+                    إنهاء العرض <Check size={16} strokeWidth={3} />
+                  </button>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    {prev && (
+                      <Link
+                        href={`/classroom/${prev.id}`}
+                        onClick={() => setPresent(false)}
+                        className="hidden items-center gap-2 rounded-xl border border-white/15 px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-white/[0.06] sm:inline-flex"
+                      >
+                        الحصة السابقة
+                      </Link>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setPresent(false)}
+                      className="inline-flex items-center gap-2 rounded-xl border border-white/15 px-4 py-2 text-[13.5px] font-semibold text-white transition-colors hover:bg-white/[0.06]"
+                    >
+                      إغلاق العرض <X size={15} />
+                    </button>
+                  </div>
+                )}
+              </div>
+            </footer>
           </motion.div>
         )}
       </AnimatePresence>
