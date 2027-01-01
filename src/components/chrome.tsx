@@ -3,7 +3,6 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
 import {
   Menu,
   X,
@@ -86,202 +85,203 @@ export function SiteHeader() {
   };
 
   return (
-    <header
-      className={cn(
-        "sticky top-0 z-[70] border-b transition-colors duration-150",
-        scrolled
-          ? "border-ink-200 bg-white/95 backdrop-blur-md"
-          : "border-ink-200/70 bg-white/90 backdrop-blur-md",
-      )}
-    >
-      <div className="container-x flex h-[72px] items-center justify-between gap-8">
-        {/* Zone 1: Single-line Brand wordmark */}
-        <BrandLogo />
+    <>
+      <header
+        className={cn(
+          "sticky top-0 z-[70] border-b transition-colors duration-150",
+          scrolled
+            ? "border-ink-200 bg-white/95 backdrop-blur-md"
+            : "border-ink-200/70 bg-white/95 backdrop-blur-md",
+        )}
+      >
+        <div className="container-x flex h-[72px] items-center justify-between gap-8">
+          {/* Zone 1: Single-line Brand wordmark */}
+          <BrandLogo />
 
-        {/* Zone 2: Concise single-line navigation links */}
-        <nav className="hidden items-center gap-7 lg:flex" aria-label="التنقل الرئيسي">
-          {navItems.map((item) => {
-            const active = isActive(item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "relative shrink-0 whitespace-nowrap py-1 text-[14.5px] font-semibold transition-colors duration-150",
-                  active
-                    ? "text-ink-950"
-                    : "text-ink-600 hover:text-ink-950",
-                )}
-              >
-                {item.label}
-                {active && (
-                  <span className="absolute inset-x-0 -bottom-[25px] h-[2px] bg-brand-700" aria-hidden />
-                )}
-              </Link>
-            );
-          })}
-        </nav>
+          {/* Zone 2: Concise single-line navigation links */}
+          <nav className="hidden items-center gap-7 lg:flex" aria-label="التنقل الرئيسي">
+            {navItems.map((item) => {
+              const active = isActive(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={cn(
+                    "relative shrink-0 whitespace-nowrap py-1 text-[14.5px] font-semibold transition-colors duration-150",
+                    active
+                      ? "text-ink-950"
+                      : "text-ink-600 hover:text-ink-950",
+                  )}
+                >
+                  {item.label}
+                  {active && (
+                    <span className="absolute inset-x-0 -bottom-[25px] h-[2px] bg-brand-700" aria-hidden />
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
 
-        {/* Zone 3: Single primary action (+ quiet member link where appropriate) */}
-        <div className="flex shrink-0 items-center gap-3">
-          {role === "teacher" ? (
-            <>
-              <Link
-                href="/teacher"
-                className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-[13.5px] font-bold text-ink-900 hover:text-brand-700"
-              >
-                <Crown size={15} className="text-brand-700" />
-                <span className="hidden sm:inline">{BRAND.trainer}</span>
-              </Link>
-              <button
-                type="button"
-                onClick={logoutAll}
-                className="btn-icon !h-9 !w-9"
-                title="تسجيل الخروج"
-                aria-label="تسجيل الخروج"
-              >
-                <LogOut size={16} />
-              </button>
-            </>
-          ) : role === "student" && learner ? (
-            <>
-              <Link
-                href="/classroom"
-                className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-[13.5px] font-bold text-ink-900 hover:text-brand-700"
-              >
-                <GraduationCap size={16} className="text-brand-700" />
-                <span className="max-w-[7rem] truncate">{learner.name}</span>
-              </Link>
-              <button
-                type="button"
-                onClick={logoutAll}
-                className="btn-icon !h-9 !w-9"
-                title="تسجيل الخروج"
-                aria-label="تسجيل الخروج"
-              >
-                <LogOut size={16} />
-              </button>
-            </>
-          ) : (
-            <>
-              <Link
-                href="/login"
-                className="hidden shrink-0 whitespace-nowrap text-[14px] font-semibold text-ink-600 transition-colors hover:text-ink-950 sm:inline-flex"
-              >
-                دخول الأعضاء
-              </Link>
-              <button
-                type="button"
-                onClick={() => openEnroll("online")}
-                className="btn-primary btn-sm hidden shrink-0 sm:inline-flex"
-              >
-                احجز موعدًا لولدك
-              </button>
-            </>
-          )}
+          {/* Zone 3: Single primary action (+ quiet member link where appropriate) */}
+          <div className="flex shrink-0 items-center gap-3">
+            {role === "teacher" ? (
+              <>
+                <Link
+                  href="/teacher"
+                  className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-[13.5px] font-bold text-ink-900 hover:text-brand-700"
+                >
+                  <Crown size={15} className="text-brand-700" />
+                  <span className="hidden sm:inline">{BRAND.trainer}</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={logoutAll}
+                  className="btn-icon !h-9 !w-9"
+                  title="تسجيل الخروج"
+                  aria-label="تسجيل الخروج"
+                >
+                  <LogOut size={16} />
+                </button>
+              </>
+            ) : role === "student" && learner ? (
+              <>
+                <Link
+                  href="/classroom"
+                  className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-[13.5px] font-bold text-ink-900 hover:text-brand-700"
+                >
+                  <GraduationCap size={16} className="text-brand-700" />
+                  <span className="max-w-[7rem] truncate">{learner.name}</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={logoutAll}
+                  className="btn-icon !h-9 !w-9"
+                  title="تسجيل الخروج"
+                  aria-label="تسجيل الخروج"
+                >
+                  <LogOut size={16} />
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className="hidden shrink-0 whitespace-nowrap text-[14px] font-semibold text-ink-600 transition-colors hover:text-ink-950 sm:inline-flex"
+                >
+                  دخول الأعضاء
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => openEnroll("online")}
+                  className="btn-primary btn-sm hidden shrink-0 sm:inline-flex"
+                >
+                  احجز موعدًا لولدك
+                </button>
+              </>
+            )}
 
-          <button
-            type="button"
-            className="btn-icon lg:hidden"
-            aria-label={menuOpen ? "إغلاق القائمة" : "فتح القائمة"}
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((v) => !v)}
-          >
-            {menuOpen ? <X size={20} /> : <Menu size={20} />}
-          </button>
+            <button
+              type="button"
+              className="btn-icon lg:hidden"
+              aria-label={menuOpen ? "إغلاق القائمة" : "فتح القائمة"}
+              aria-expanded={menuOpen}
+              aria-controls="mobile-nav-drawer"
+              onClick={() => setMenuOpen((v) => !v)}
+            >
+              {menuOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
+          </div>
         </div>
-      </div>
+      </header>
 
-      {/* Mobile menu */}
-      <AnimatePresence>
-        {menuOpen && (
-          <motion.div
-            className="fixed inset-x-0 bottom-0 top-[72px] z-[60] overflow-y-auto border-t border-ink-200 bg-white lg:hidden"
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.18 }}
-          >
-            <nav className="container-x flex flex-col py-6" aria-label="تنقل الجوال">
-              <div className="divide-y divide-ink-200/80 border-b border-ink-200/80">
-                {navItems.map((item) => {
-                  const active = isActive(item.href);
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={() => setMenuOpen(false)}
-                      className={cn(
-                        "flex items-center justify-between py-4 text-[16px] font-bold transition-colors",
-                        active ? "text-brand-700" : "text-ink-800 hover:text-brand-700",
-                      )}
-                    >
-                      <span>{item.label}</span>
-                      <ArrowLeft size={16} className="text-ink-400" />
-                    </Link>
-                  );
-                })}
-              </div>
+      {/* Mobile menu rendered outside backdrop-blur header so fixed positioning uses the viewport */}
+      {menuOpen && (
+        <div
+          id="mobile-nav-drawer"
+          role="dialog"
+          aria-modal="true"
+          aria-label="القائمة الجانبية"
+          className="fixed inset-x-0 bottom-0 top-[72px] z-[80] overflow-y-auto border-t border-ink-200 bg-white lg:hidden"
+        >
+          <nav className="container-x flex flex-col py-6" aria-label="تنقل الجوال">
+            <div className="divide-y divide-ink-200/80 border-b border-ink-200/80">
+              {navItems.map((item) => {
+                const active = isActive(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMenuOpen(false)}
+                    className={cn(
+                      "flex items-center justify-between py-4 text-[16px] font-bold transition-colors",
+                      active ? "text-brand-700" : "text-ink-800 hover:text-brand-700",
+                    )}
+                  >
+                    <span>{item.label}</span>
+                    <ArrowLeft size={16} className="text-ink-400" />
+                  </Link>
+                );
+              })}
+            </div>
 
-              <div className="mt-6 grid gap-3">
-                {role === "visitor" ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        openEnroll("online");
-                      }}
-                      className="btn-primary btn-lg w-full"
-                    >
-                      احجز موعدًا لولدك
-                    </button>
-                    <Link
-                      href="/login"
-                      onClick={() => setMenuOpen(false)}
-                      className="btn-outline w-full"
-                    >
-                      دخول الطالب أو المدرب
-                    </Link>
-                  </>
-                ) : (
+            <div className="mt-6 grid gap-3">
+              {role === "visitor" ? (
+                <>
                   <button
                     type="button"
                     onClick={() => {
                       setMenuOpen(false);
-                      logoutAll();
+                      openEnroll("online");
                     }}
-                    className="btn-outline w-full text-red-600"
+                    className="btn-primary btn-lg w-full"
                   >
-                    <LogOut size={16} /> تسجيل الخروج
+                    احجز موعدًا لولدك
                   </button>
-                )}
-                <div className="flex items-center justify-center gap-3 pt-2">
-                  <a
-                    href={BRAND.whatsappUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="تواصل عبر واتساب"
-                    title="تواصل عبر واتساب"
-                    className="grid h-11 w-11 place-items-center rounded-xl bg-mint-600 text-white transition-colors hover:bg-mint-700"
+                  <Link
+                    href="/login"
+                    onClick={() => setMenuOpen(false)}
+                    className="btn-outline w-full"
                   >
-                    <MessageCircle size={20} />
-                  </a>
-                  <a
-                    href={BRAND.telUrl}
-                    aria-label="اتصال مباشر"
-                    title="اتصال مباشر"
-                    className="grid h-11 w-11 place-items-center rounded-xl border border-ink-300 bg-white text-ink-900 transition-colors hover:border-ink-900"
-                  >
-                    <Phone size={19} />
-                  </a>
-                </div>
+                    دخول الطالب أو المدرب
+                  </Link>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    logoutAll();
+                  }}
+                  className="btn-outline w-full text-red-600"
+                >
+                  <LogOut size={16} /> تسجيل الخروج
+                </button>
+              )}
+              <div className="flex items-center justify-center gap-3 pt-2">
+                <a
+                  href={BRAND.whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="تواصل عبر واتساب"
+                  title="تواصل عبر واتساب"
+                  className="grid h-11 w-11 place-items-center rounded-xl bg-mint-600 text-white transition-colors hover:bg-mint-700"
+                >
+                  <MessageCircle size={20} />
+                </a>
+                <a
+                  href={BRAND.telUrl}
+                  aria-label="اتصال مباشر"
+                  title="اتصال مباشر"
+                  className="grid h-11 w-11 place-items-center rounded-xl border border-ink-300 bg-white text-ink-900 transition-colors hover:border-ink-900"
+                >
+                  <Phone size={19} />
+                </a>
               </div>
-            </nav>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </header>
+            </div>
+          </nav>
+        </div>
+      )}
+    </>
   );
 }
 
